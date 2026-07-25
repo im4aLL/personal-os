@@ -88,6 +88,12 @@ async fn import_db(app: AppHandle, src: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+async fn write_file(dest: String, contents: Vec<u8>) -> Result<(), String> {
+    std::fs::write(&dest, contents).map_err(|e| format!("Save failed: {e}"))?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let migration = |version: i64, description: &'static str, sql: &'static str| tauri_plugin_sql::Migration {
@@ -117,7 +123,7 @@ pub fn run() {
                 .add_migrations("sqlite:personal-os-cloud.db", migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![export_db, import_db, fetch_link_metadata])
+        .invoke_handler(tauri::generate_handler![export_db, import_db, fetch_link_metadata, write_file])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

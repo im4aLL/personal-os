@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Eye, Pencil, Trash2, Check, Loader2, Minus, Plus, ListTodo } from "lucide-react"
+import { Eye, Pencil, Trash2, Check, Loader2, Minus, Plus, ListTodo, Download } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { toast } from "sonner"
 import ReactMarkdown from "react-markdown"
@@ -8,9 +8,16 @@ import rehypeHighlight from "rehype-highlight"
 import { Button } from "#components/ui/button"
 import { Separator } from "#components/ui/separator"
 import { Textarea } from "#components/ui/textarea"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "#components/ui/dropdown-menu"
 import { NoteTagInput } from "./note-tag-input"
 import { getNoteById, updateNote, deleteNote } from "#lib/notes"
 import { createTodo } from "#lib/todos"
+import { exportNoteAsTxt, exportNoteAsMarkdown, exportNoteAsPdf } from "#lib/export-note"
 import { useNotesStore } from "#store/notes"
 import { useTodosStore } from "#store/todos"
 import type { NoteWithTags } from "#lib/types/note"
@@ -211,6 +218,36 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     removeNote(noteId)
   }
 
+  async function handleExportTxt() {
+    try {
+      const exported = await exportNoteAsTxt(title, content)
+      if (exported) toast.success("Exported as .txt")
+    } catch (err) {
+      console.error("Failed to export note as txt:", err)
+      toast.error("Failed to export note")
+    }
+  }
+
+  async function handleExportMarkdown() {
+    try {
+      const exported = await exportNoteAsMarkdown(title, content)
+      if (exported) toast.success("Exported as .md")
+    } catch (err) {
+      console.error("Failed to export note as markdown:", err)
+      toast.error("Failed to export note")
+    }
+  }
+
+  async function handleExportPdf() {
+    try {
+      const exported = await exportNoteAsPdf(title, content)
+      if (exported) toast.success("Exported as PDF")
+    } catch (err) {
+      console.error("Failed to export note as PDF:", err)
+      toast.error("Failed to export note")
+    }
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Toolbar */}
@@ -268,6 +305,18 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
             </span>
           )}
           <Separator orientation="vertical" className="h-4" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
+                <Download className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={handleExportTxt}>Save as .txt</DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportMarkdown}>Save as .md</DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportPdf}>Export as PDF</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             variant="ghost"
             size="icon-sm"

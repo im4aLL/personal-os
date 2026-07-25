@@ -20,11 +20,15 @@ import {
   FormMessage,
 } from "#components/ui/form"
 import { Input } from "#components/ui/input"
+import { Textarea } from "#components/ui/textarea"
+import { Separator } from "#components/ui/separator"
 import { getProfile, saveProfile, type UserProfile } from "#lib/profile"
+import { getPdfFooterTemplate, setPdfFooterTemplate, DEFAULT_PDF_FOOTER_TEMPLATE } from "#lib/export-settings"
 
 const schema = z.object({
   name:  z.string().min(1, "Name is required"),
   email: z.string().email("Enter a valid email"),
+  pdfFooter: z.string(),
 })
 
 type Values = z.infer<typeof schema>
@@ -38,25 +42,30 @@ interface ProfileDialogProps {
 export function ProfileDialog({ open, onOpenChange, onSaved }: ProfileDialogProps) {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "" },
+    defaultValues: { name: "", email: "", pdfFooter: DEFAULT_PDF_FOOTER_TEMPLATE },
   })
 
   useEffect(() => {
     if (open) {
-      getProfile().then(p => form.reset({ name: p?.name ?? "", email: p?.email ?? "" }))
+      Promise.all([getProfile(), getPdfFooterTemplate()]).then(([p, pdfFooter]) => {
+        form.reset({ name: p?.name ?? "", email: p?.email ?? "", pdfFooter })
+      })
     }
   }, [open, form])
 
   async function handleSubmit(values: Values) {
     const profile: UserProfile = { name: values.name, email: values.email }
-    await saveProfile(profile)
+    await Promise.all([
+      saveProfile(profile),
+      setPdfFooterTemplate(values.pdfFooter),
+    ])
     onSaved(profile)
     onOpenChange(false)
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit profile</DialogTitle>
         </DialogHeader>
@@ -80,6 +89,39 @@ export function ProfileDialog({ open, onOpenChange, onSaved }: ProfileDialogProp
                 </FormItem>
               )}
             />
+
+            <Separator />
+
+            <FormField control={form.control} name="pdfFooter"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>PDF export footer</FormLabel>
+                    <button
+                      type="button"
+                      className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                      onClick={() => form.setValue("pdfFooter", DEFAULT_PDF_FOOTER_TEMPLATE, { shouldDirty: true })}
+                    >
+                      Reset to default
+                    </button>
+                  </div>
+                  <FormControl>
+                    <Textarea
+                      rows={2}
+                      className="resize-none font-mono text-xs"
+                      placeholder={DEFAULT_PDF_FOOTER_TEMPLATE}
+                      {...field}
+                    />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Shown at the bottom of every exported note PDF. Use <code>{"{date}"}</code> and{" "}
+                    <code>{"{author}"}</code> as placeholders, or clear this field to remove the footer.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
