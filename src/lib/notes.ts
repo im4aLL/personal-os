@@ -72,10 +72,19 @@ export async function updateNote(id: string, input: UpdateNoteInput): Promise<vo
 export async function deleteNote(id: string): Promise<void> {
   const db = await getDb()
   await db.execute("DELETE FROM notes WHERE id = $1", [id])
+
   if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM notes WHERE id = ?", [id])
-    await tursoExecute("DELETE FROM note_tags WHERE note_id = ?", [id])
+    try {
+      await tursoExecute("DELETE FROM notes WHERE id = ?", [id])
+      await tursoExecute("DELETE FROM note_tags WHERE note_id = ?", [id])
+    } catch (err) {
+      // Local delete already succeeded — don't block the caller on a flaky
+      // remote connection. The note may reappear on the next sync until the
+      // remote delete goes through, but at least it's gone here and now.
+      console.warn("Remote note delete failed, will retry on next sync:", err)
+    }
   }
+
   backgroundSync()
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Eye, Pencil, Trash2, Check, Loader2, Minus, Plus, ListTodo, Download } from "lucide-react"
+import { Eye, Pencil, Trash2, Check, Loader2, Minus, Plus, ListTodo, Download, FileText, FileCode2, FileDown } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { toast } from "sonner"
 import ReactMarkdown from "react-markdown"
@@ -14,6 +14,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "#components/ui/dropdown-menu"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "#components/ui/alert-dialog"
 import { NoteTagInput } from "./note-tag-input"
 import { getNoteById, updateNote, deleteNote } from "#lib/notes"
 import { createTodo } from "#lib/todos"
@@ -58,6 +68,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const [loaded,     setLoaded]     = useState(false)
   const [fontSize,   setFontSize]   = useState(loadFontSize)
   const [selectionButton, setSelectionButton] = useState<{ top: number; left: number; text: string } | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const selectionButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -214,8 +225,14 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   }
 
   async function handleDelete() {
-    await deleteNote(noteId)
-    removeNote(noteId)
+    setDeleteDialogOpen(false)
+    try {
+      await deleteNote(noteId)
+      removeNote(noteId)
+    } catch (err) {
+      console.error("Failed to delete note:", err)
+      toast.error(err instanceof Error ? err.message : "Failed to delete note")
+    }
   }
 
   async function handleExportTxt() {
@@ -312,16 +329,25 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={handleExportTxt}>Save as .txt</DropdownMenuItem>
-              <DropdownMenuItem onSelect={handleExportMarkdown}>Save as .md</DropdownMenuItem>
-              <DropdownMenuItem onSelect={handleExportPdf}>Export as PDF</DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportTxt}>
+                <FileText />
+                Save as .txt
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportMarkdown}>
+                <FileCode2 />
+                Save as .md
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportPdf}>
+                <FileDown />
+                Export as PDF
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground hover:text-destructive"
-            onClick={handleDelete}
+            onClick={() => setDeleteDialogOpen(true)}
           >
             <Trash2 className="size-4" />
           </Button>
@@ -389,6 +415,26 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
           Add as todo
         </Button>
       )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{title.trim() || "Untitled"}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleDelete}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
