@@ -91,7 +91,9 @@ export function NoteList() {
               title={noteDisplayTitle(note)}
               date={relativeDate(note.updated_at)}
               selected={selectedId === note.id}
+              pinned={note.pinned}
               onClick={() => selectNote(note.id)}
+              onTogglePin={() => useNotesStore.getState().togglePin(note.id)}
             />
           ))
         )}

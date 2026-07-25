@@ -10,30 +10,38 @@ function backgroundSync() {
   syncTodos({ silent: true }).catch(err => console.warn("Notes background sync failed:", err))
 }
 
+type NoteRow = Omit<Note, "pinned"> & { pinned: number }
+
+function toNote(row: NoteRow): Note {
+  return { ...row, pinned: row.pinned === 1 }
+}
+
 // ── Queries ──────────────────────────────────────────────────────────────────
 
 export async function getNotes(): Promise<Note[]> {
   const db = await getDb()
-  return db.select<Note[]>(
-    "SELECT * FROM notes ORDER BY updated_at DESC"
+  const rows = await db.select<NoteRow[]>(
+    "SELECT * FROM notes ORDER BY pinned DESC, updated_at DESC"
   )
+  return rows.map(toNote)
 }
 
 export async function searchNotes(query: string): Promise<Note[]> {
   const db   = await getDb()
   const like = `%${query}%`
-  return db.select<Note[]>(
-    "SELECT * FROM notes WHERE title LIKE $1 OR content LIKE $2 ORDER BY updated_at DESC",
+  const rows = await db.select<NoteRow[]>(
+    "SELECT * FROM notes WHERE title LIKE $1 OR content LIKE $2 ORDER BY pinned DESC, updated_at DESC",
     [like, like]
   )
+  return rows.map(toNote)
 }
 
 export async function getNoteById(id: string): Promise<NoteWithTags | null> {
   const db    = await getDb()
-  const rows  = await db.select<Note[]>("SELECT * FROM notes WHERE id = $1", [id])
+  const rows  = await db.select<NoteRow[]>("SELECT * FROM notes WHERE id = $1", [id])
   if (!rows.length) return null
   const tags  = await getTagsForNote(id)
-  return { ...rows[0], tags }
+  return { ...toNote(rows[0]), tags }
 }
 
 // ── Mutations ────────────────────────────────────────────────────────────────
@@ -43,11 +51,11 @@ export async function createNote(): Promise<Note> {
   const id  = randomUUID()
   const now = new Date().toISOString()
 
-  const note: Note = { id, title: null, content: "", created_at: now, updated_at: now }
+  const note: Note = { id, title: null, content: "", pinned: false, created_at: now, updated_at: now }
 
   await db.execute(
-    "INSERT INTO notes (id, title, content, created_at, updated_at) VALUES ($1, $2, $3, $4, $5)",
-    [note.id, note.title, note.content, note.created_at, note.updated_at]
+    "INSERT INTO notes (id, title, content, pinned, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)",
+    [note.id, note.title, note.content, note.pinned ? 1 : 0, note.created_at, note.updated_at]
   )
 
   backgroundSync()
@@ -64,6 +72,18 @@ export async function updateNote(id: string, input: UpdateNoteInput): Promise<vo
   await db.execute(
     `UPDATE notes SET ${setClauses}, updated_at = $${fields.length + 1} WHERE id = $${fields.length + 2}`,
     [...values, updated_at, id]
+  )
+
+  backgroundSync()
+}
+
+export async function setNotePinned(id: string, pinned: boolean): Promise<void> {
+  const db         = await getDb()
+  const updated_at = new Date().toISOString()
+
+  await db.execute(
+    "UPDATE notes SET pinned = $1, updated_at = $2 WHERE id = $3",
+    [pinned ? 1 : 0, updated_at, id]
   )
 
   backgroundSync()

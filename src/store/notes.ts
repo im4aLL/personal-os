@@ -1,6 +1,11 @@
 import { create } from "zustand"
-import { getNotes, searchNotes, createNote as createNoteDAL } from "#lib/notes"
+import { getNotes, searchNotes, createNote as createNoteDAL, setNotePinned } from "#lib/notes"
 import type { Note } from "#lib/types/note"
+
+function byPinnedThenUpdated(a: Note, b: Note): number {
+  if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+  return b.updated_at.localeCompare(a.updated_at)
+}
 
 interface NotesStore {
   notes:      Note[]
@@ -15,6 +20,7 @@ interface NotesStore {
   createNote:      () => Promise<void>
   patchNoteInList: (id: string, patch: Partial<Note>) => void
   removeNote:      (id: string) => void
+  togglePin:       (id: string) => Promise<void>
 }
 
 export const useNotesStore = create<NotesStore>((set) => ({
@@ -73,4 +79,20 @@ export const useNotesStore = create<NotesStore>((set) => ({
       notes:      s.notes.filter(n => n.id !== id),
       selectedId: s.selectedId === id ? null : s.selectedId,
     })),
+
+  togglePin: async (id) => {
+    const target = useNotesStore.getState().notes.find(n => n.id === id)
+    if (!target) return
+    const pinned = !target.pinned
+    try {
+      await setNotePinned(id, pinned)
+      set(s => ({
+        notes: s.notes
+          .map(n => n.id === id ? { ...n, pinned } : n)
+          .sort(byPinnedThenUpdated),
+      }))
+    } catch (err) {
+      console.error("Failed to toggle note pin:", err)
+    }
+  },
 }))

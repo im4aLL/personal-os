@@ -112,6 +112,7 @@ pub fn run() {
         migration(6, "create_projects_tables",       include_str!("../migrations/006_projects.sql")),
         migration(7, "add_jira_ticket",               include_str!("../migrations/007_add_jira_ticket.sql")),
         migration(8, "add_todo_archived",              include_str!("../migrations/008_add_todo_archived.sql")),
+        migration(9, "add_note_pinned",                include_str!("../migrations/009_add_note_pinned.sql")),
     ];
 
     tauri::Builder::default()

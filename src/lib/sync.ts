@@ -144,14 +144,14 @@ async function syncNotes(): Promise<void> {
     const local = localMap.get(remote.id)
     if (!local) {
       await db.execute(
-        `INSERT OR IGNORE INTO notes (id,title,content,created_at,updated_at)
-         VALUES ($1,$2,$3,$4,$5)`,
-        [remote.id, remote.title, remote.content, remote.created_at, remote.updated_at]
+        `INSERT OR IGNORE INTO notes (id,title,content,pinned,created_at,updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6)`,
+        [remote.id, remote.title, remote.content, remote.pinned, remote.created_at, remote.updated_at]
       )
     } else if (remote.updated_at > local.updated_at) {
       await db.execute(
-        "UPDATE notes SET title=$1,content=$2,updated_at=$3 WHERE id=$4",
-        [remote.title, remote.content, remote.updated_at, remote.id]
+        "UPDATE notes SET title=$1,content=$2,pinned=$3,updated_at=$4 WHERE id=$5",
+        [remote.title, remote.content, remote.pinned, remote.updated_at, remote.id]
       )
     }
   }
@@ -161,14 +161,14 @@ async function syncNotes(): Promise<void> {
     const remote = remoteMap.get(local.id)
     if (!remote) {
       await tursoExecute(
-        `INSERT OR IGNORE INTO notes (id,title,content,created_at,updated_at)
-         VALUES (?,?,?,?,?)`,
-        [local.id, local.title, local.content, local.created_at, local.updated_at]
+        `INSERT OR IGNORE INTO notes (id,title,content,pinned,created_at,updated_at)
+         VALUES (?,?,?,?,?,?)`,
+        [local.id, local.title, local.content, local.pinned, local.created_at, local.updated_at]
       )
     } else if (local.updated_at > remote.updated_at) {
       await tursoExecute(
-        "UPDATE notes SET title=?,content=?,updated_at=? WHERE id=?",
-        [local.title, local.content, local.updated_at, local.id]
+        "UPDATE notes SET title=?,content=?,pinned=?,updated_at=? WHERE id=?",
+        [local.title, local.content, local.pinned, local.updated_at, local.id]
       )
     }
   }

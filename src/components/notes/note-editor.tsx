@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Eye, Pencil, Trash2, Check, Loader2, Minus, Plus, ListTodo, Download, FileText, FileCode2, FileDown } from "lucide-react"
+import { Eye, Pencil, Trash2, Check, Loader2, Minus, Plus, ListTodo, Download, FileText, FileCode2, FileDown, Pin, PinOff } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { toast } from "sonner"
 import ReactMarkdown from "react-markdown"
@@ -66,6 +66,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const [mode,       setMode]       = useState<Mode>("edit")
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle")
   const [loaded,     setLoaded]     = useState(false)
+  const [pinned,     setPinned]     = useState(false)
   const [fontSize,   setFontSize]   = useState(loadFontSize)
   const [selectionButton, setSelectionButton] = useState<{ top: number; left: number; text: string } | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -101,12 +102,14 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     setTitle("")
     setContent("")
     setTags([])
+    setPinned(false)
 
     getNoteById(noteId).then((note: NoteWithTags | null) => {
       if (!note) return
       setTitle(note.title ?? "")
       setContent(note.content)
       setTags(note.tags)
+      setPinned(note.pinned)
       savedRef.current  = { title: note.title ?? "", content: note.content }
       latestRef.current = { title: note.title ?? "", content: note.content }
       setLoaded(true)
@@ -224,6 +227,11 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     latestRef.current.content = v
   }
 
+  async function handleTogglePin() {
+    setPinned(prev => !prev)
+    await useNotesStore.getState().togglePin(noteId)
+  }
+
   async function handleDelete() {
     setDeleteDialogOpen(false)
     try {
@@ -322,6 +330,14 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
             </span>
           )}
           <Separator orientation="vertical" className="h-4" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className={cn("text-muted-foreground", pinned && "text-foreground")}
+            onClick={handleTogglePin}
+          >
+            {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" className="text-muted-foreground">

@@ -2,6 +2,7 @@ export interface Note {
   id:         string
   title:      string | null   // null = show formatted created_at as display title
   content:    string
+  pinned:     boolean
   created_at: string          // ISO datetime string
   updated_at: string          // ISO datetime string
 }
