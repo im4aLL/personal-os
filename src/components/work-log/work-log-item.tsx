@@ -24,8 +24,9 @@ function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number)
   const date = new Date(y, m - 1, d)
   return date.toLocaleDateString(undefined, {
-    month: "short",
-    day:   "numeric",
+    weekday: "short",
+    month:   "short",
+    day:     "numeric",
     ...(y !== CURRENT_YEAR ? { year: "numeric" } : {}),
   })
 }
