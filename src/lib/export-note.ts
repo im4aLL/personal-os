@@ -506,12 +506,18 @@ function toPdfSafeText(text: string): string {
   return out
 }
 
-function renderFooterTemplate(template: string, authorName: string | null): string {
-  const timestamp = new Date().toLocaleString(undefined, {
-    year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-  })
+function renderFooterTemplate(template: string, authorName: string | null, dateOverride: string | null): string {
+  // dateOverride comes from a <DatePicker> value (YYYY-MM-DD); parse it as local,
+  // not UTC midnight, so it doesn't shift a day depending on the user's timezone.
+  const dateText = dateOverride
+    ? new Date(`${dateOverride}T00:00:00`).toLocaleDateString(undefined, {
+        year: "numeric", month: "short", day: "numeric",
+      })
+    : new Date().toLocaleString(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+      })
   return template
-    .replace(/\{date\}/g, timestamp)
+    .replace(/\{date\}/g, dateText)
     .replace(/\{author\}/g, authorName ?? "")
 }
 
@@ -527,7 +533,12 @@ function drawFooter(pdf: jsPDF, text: string, pageWidth: number, pageHeight: num
   }
 }
 
-export async function exportNoteAsPdf(rawTitle: string, rawContent: string): Promise<boolean> {
+export interface PdfExportOptions {
+  footerTemplate?: string
+  dateOverride?: string
+}
+
+export async function exportNoteAsPdf(rawTitle: string, rawContent: string, options?: PdfExportOptions): Promise<boolean> {
   const title   = toPdfSafeText(rawTitle)
   const content = toPdfSafeText(rawContent)
 
@@ -564,13 +575,16 @@ export async function exportNoteAsPdf(rawTitle: string, rawContent: string): Pro
 
   renderMarkdownBody(pdf, content, y, ctx, marginLeft, contentWidth)
 
-  const [profile, footerTemplate] = await Promise.all([
+  const [profile, storedFooterTemplate] = await Promise.all([
     getProfile().catch(() => null),
-    getPdfFooterTemplate().catch(() => DEFAULT_PDF_FOOTER_TEMPLATE),
+    options?.footerTemplate === undefined
+      ? getPdfFooterTemplate().catch(() => DEFAULT_PDF_FOOTER_TEMPLATE)
+      : Promise.resolve(options.footerTemplate),
   ])
+  const footerTemplate = toPdfSafeText(storedFooterTemplate)
   if (footerTemplate.trim()) {
     const authorName = profile?.name ? toPdfSafeText(profile.name) : null
-    drawFooter(pdf, renderFooterTemplate(footerTemplate, authorName), pageWidth, pageHeight)
+    drawFooter(pdf, renderFooterTemplate(footerTemplate, authorName, options?.dateOverride ?? null), pageWidth, pageHeight)
   }
 
   const contents = pdf.output("arraybuffer")

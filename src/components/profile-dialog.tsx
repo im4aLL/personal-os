@@ -115,7 +115,8 @@ export function ProfileDialog({ open, onOpenChange, onSaved }: ProfileDialogProp
                   </FormControl>
                   <p className="text-xs text-muted-foreground">
                     Shown at the bottom of every exported note PDF. Use <code>{"{date}"}</code> and{" "}
-                    <code>{"{author}"}</code> as placeholders, or clear this field to remove the footer.
+                    <code>{"{author}"}</code> as placeholders, or clear this field to remove the footer. The date
+                    can be overridden per export.
                   </p>
                   <FormMessage />
                 </FormItem>

@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
 } from "#components/ui/alert-dialog"
 import { NoteTagInput } from "./note-tag-input"
+import { PdfExportDialog } from "./pdf-export-dialog"
 import { getNoteById, updateNote, deleteNote } from "#lib/notes"
 import { createTodo } from "#lib/todos"
 import { exportNoteAsTxt, exportNoteAsMarkdown, exportNoteAsPdf } from "#lib/export-note"
@@ -70,6 +71,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const [fontSize,   setFontSize]   = useState(loadFontSize)
   const [selectionButton, setSelectionButton] = useState<{ top: number; left: number; text: string } | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [pdfExportDialogOpen, setPdfExportDialogOpen] = useState(false)
 
   const selectionButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -263,9 +265,9 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     }
   }
 
-  async function handleExportPdf() {
+  async function handleExportPdf(footerTemplate: string, dateOverride: string | undefined) {
     try {
-      const exported = await exportNoteAsPdf(title, content)
+      const exported = await exportNoteAsPdf(title, content, { footerTemplate, dateOverride })
       if (exported) toast.success("Exported as PDF")
     } catch (err) {
       console.error("Failed to export note as PDF:", err)
@@ -353,7 +355,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
                 <FileCode2 />
                 Save as .md
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={handleExportPdf}>
+              <DropdownMenuItem onSelect={() => setPdfExportDialogOpen(true)}>
                 <FileDown />
                 Export as PDF
               </DropdownMenuItem>
@@ -451,6 +453,12 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <PdfExportDialog
+        open={pdfExportDialogOpen}
+        onOpenChange={setPdfExportDialogOpen}
+        onConfirm={handleExportPdf}
+      />
     </div>
   )
 }
