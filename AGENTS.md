@@ -88,6 +88,11 @@ shadcn aliases (in components.json) map: `ui` -> `#components/ui`,
 - Add new shadcn components with `npx shadcn@latest add <component>`; they land in
   `src/components/ui/`.
 - Use the `cn()` helper from `#lib/utils` for conditional/merged class names.
+- **Custom/global CSS does not belong in `App.css`.** `App.css` is reserved for Tailwind
+  imports and theme tokens (`@theme inline`, `:root`/`.dark` variables). Any extra
+  hand-written CSS (scrollbars, one-off overrides, etc.) goes in its own file under
+  `src/` (e.g. `src/scrollbar.css`) and is pulled in via `@import` at the top of
+  `App.css`.
 - Use `class-variance-authority` (`cva`) for component variants, following the pattern
   in `src/components/ui/button.tsx`.
 - Icons: use `lucide-react`.
