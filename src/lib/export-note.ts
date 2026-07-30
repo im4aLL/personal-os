@@ -5,6 +5,75 @@ import { autoTable } from "jspdf-autotable"
 import { getProfile } from "#lib/profile"
 import { getPdfFooterTemplate, DEFAULT_PDF_FOOTER_TEMPLATE } from "#lib/export-settings"
 
+import interRegularUrl from "../assets/fonts/pdf/Inter-Regular.ttf?url"
+import interBoldUrl from "../assets/fonts/pdf/Inter-Bold.ttf?url"
+import interItalicUrl from "../assets/fonts/pdf/Inter-Italic.ttf?url"
+import interBoldItalicUrl from "../assets/fonts/pdf/Inter-BoldItalic.ttf?url"
+import jbMonoRegularUrl from "../assets/fonts/pdf/JetBrainsMono-Regular.ttf?url"
+import jbMonoBoldUrl from "../assets/fonts/pdf/JetBrainsMono-Bold.ttf?url"
+import jbMonoItalicUrl from "../assets/fonts/pdf/JetBrainsMono-Italic.ttf?url"
+import jbMonoBoldItalicUrl from "../assets/fonts/pdf/JetBrainsMono-BoldItalic.ttf?url"
+
+// --- PDF fonts ---------------------------------------------------------
+//
+// jsPDF's built-in fonts only support WinAnsi encoding, so real text (real
+// arrows, box-drawing, non-Latin scripts) has to be substituted or dropped
+// (see PDF_UNICODE_FALLBACKS below). Embedding Inter + JetBrains Mono gives
+// a nicer look and covers Latin/Cyrillic/Greek without substitution.
+
+const PDF_FONT_FAMILY_SANS = "inter"
+const PDF_FONT_FAMILY_MONO = "jetbrainsmono"
+
+interface PdfFontFile {
+  url: string
+  vfsName: string
+  family: string
+  style: "normal" | "bold" | "italic" | "bolditalic"
+}
+
+const PDF_FONT_FILES: PdfFontFile[] = [
+  { url: interRegularUrl, vfsName: "Inter-Regular.ttf", family: PDF_FONT_FAMILY_SANS, style: "normal" },
+  { url: interBoldUrl, vfsName: "Inter-Bold.ttf", family: PDF_FONT_FAMILY_SANS, style: "bold" },
+  { url: interItalicUrl, vfsName: "Inter-Italic.ttf", family: PDF_FONT_FAMILY_SANS, style: "italic" },
+  { url: interBoldItalicUrl, vfsName: "Inter-BoldItalic.ttf", family: PDF_FONT_FAMILY_SANS, style: "bolditalic" },
+  { url: jbMonoRegularUrl, vfsName: "JetBrainsMono-Regular.ttf", family: PDF_FONT_FAMILY_MONO, style: "normal" },
+  { url: jbMonoBoldUrl, vfsName: "JetBrainsMono-Bold.ttf", family: PDF_FONT_FAMILY_MONO, style: "bold" },
+  { url: jbMonoItalicUrl, vfsName: "JetBrainsMono-Italic.ttf", family: PDF_FONT_FAMILY_MONO, style: "italic" },
+  { url: jbMonoBoldItalicUrl, vfsName: "JetBrainsMono-BoldItalic.ttf", family: PDF_FONT_FAMILY_MONO, style: "bolditalic" },
+]
+
+function arrayBufferToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf)
+  const chunkSize = 0x8000
+  let binary = ""
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+  }
+  return btoa(binary)
+}
+
+let pdfFontDataPromise: Promise<Record<string, string>> | null = null
+
+function loadPdfFontData(): Promise<Record<string, string>> {
+  if (!pdfFontDataPromise) {
+    pdfFontDataPromise = Promise.all(
+      PDF_FONT_FILES.map(async f => {
+        const res = await fetch(f.url)
+        const buf = await res.arrayBuffer()
+        return [f.vfsName, arrayBufferToBase64(buf)] as const
+      })
+    ).then(entries => Object.fromEntries(entries))
+  }
+  return pdfFontDataPromise
+}
+
+function registerPdfFonts(pdf: jsPDF, fontData: Record<string, string>): void {
+  for (const f of PDF_FONT_FILES) {
+    pdf.addFileToVFS(f.vfsName, fontData[f.vfsName])
+    pdf.addFont(f.vfsName, f.family, f.style)
+  }
+}
+
 function sanitizeFilename(title: string): string {
   const trimmed = title.trim().replace(/[/\\?%*:|"<>]/g, "-")
   return trimmed || "Untitled"
@@ -248,7 +317,7 @@ function runsToWords(runs: Run[]): Word[] {
 }
 
 function setFontForWord(pdf: jsPDF, word: Word, baseFontSize: number): void {
-  const family = word.code ? "courier" : "helvetica"
+  const family = word.code ? PDF_FONT_FAMILY_MONO : PDF_FONT_FAMILY_SANS
   const style  = word.bold && word.italic ? "bolditalic" : word.bold ? "bold" : word.italic ? "italic" : "normal"
   pdf.setFont(family, style)
   pdf.setFontSize(word.code ? baseFontSize - 1 : baseFontSize)
@@ -315,7 +384,9 @@ function renderLines(pdf: jsPDF, lines: Word[][], x0: number, y: number, lineHei
 const HEADING_SIZES: Record<number, number> = { 1: 17, 2: 15, 3: 13, 4: 11.5, 5: 10.5, 6: 10 }
 
 function renderMarkdownBody(pdf: jsPDF, markdown: string, y: number, ctx: RenderCtx, marginLeft: number, contentWidth: number): number {
-  for (const block of parseMarkdownBlocks(markdown)) {
+  const blocks = parseMarkdownBlocks(markdown)
+  for (let blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+    const block = blocks[blockIndex]
     switch (block.type) {
       case "heading": {
         const fontSize   = HEADING_SIZES[block.level] ?? 11
@@ -328,31 +399,33 @@ function renderMarkdownBody(pdf: jsPDF, markdown: string, y: number, ctx: Render
         break
       }
       case "paragraph": {
-        const fontSize   = 10
+        const fontSize   = 9.5
         const lineHeight = fontSize * 1.4
         const words      = runsToWords(tokenizeInline(block.text))
         const lines      = wrapWords(pdf, words, contentWidth, fontSize)
         y = renderLines(pdf, lines, marginLeft, y, lineHeight, fontSize, ctx)
-        y += lineHeight * 0.5
+        y += lineHeight * 0.75
         break
       }
       case "listitem": {
-        const fontSize   = 10
+        const fontSize   = 9.5
         const lineHeight = fontSize * 1.4
         const indent     = 16 + block.depth * 16
         const markerText = block.ordered ? `${block.marker} ` : "•  "
         y = ensureSpace(pdf, y, lineHeight, ctx)
-        pdf.setFont("helvetica", "normal")
+        pdf.setFont(PDF_FONT_FAMILY_SANS, "normal")
         pdf.setFontSize(fontSize)
         pdf.text(markerText, marginLeft + block.depth * 16, y)
         const words = runsToWords(tokenizeInline(block.text))
         const lines = wrapWords(pdf, words, contentWidth - indent, fontSize)
         y = renderLines(pdf, lines, marginLeft + indent, y, lineHeight, fontSize, ctx)
-        y += lineHeight * 0.2
+        const nextBlock = blocks[blockIndex + 1]
+        const listEnding = !nextBlock || nextBlock.type !== "listitem"
+        y += lineHeight * (listEnding ? 0.75 : 0.2)
         break
       }
       case "blockquote": {
-        const fontSize   = 10
+        const fontSize   = 9.5
         const lineHeight = fontSize * 1.4
         const indent     = 16
         const words      = runsToWords(tokenizeInline(block.text)).map(w => ({ ...w, italic: true }))
@@ -366,7 +439,7 @@ function renderMarkdownBody(pdf: jsPDF, markdown: string, y: number, ctx: Render
       case "code": {
         const fontSize   = 8.5
         const lineHeight = fontSize * 1.4
-        pdf.setFont("courier", "normal")
+        pdf.setFont(PDF_FONT_FAMILY_MONO, "normal")
         pdf.setFontSize(fontSize)
         for (const rawLine of block.lines) {
           const wrapped = pdf.splitTextToSize(rawLine || " ", contentWidth) as string[]
@@ -386,8 +459,8 @@ function renderMarkdownBody(pdf: jsPDF, markdown: string, y: number, ctx: Render
           margin: { left: marginLeft, right: ctx.marginRight },
           head: [block.header.map(stripInlineMarkdown)],
           body: block.rows.map(row => row.map(stripInlineMarkdown)),
-          styles: { font: "helvetica", fontSize: 9, cellPadding: 4, overflow: "linebreak" },
-          headStyles: { fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold" },
+          styles: { font: PDF_FONT_FAMILY_SANS, fontSize: 9, cellPadding: 4, overflow: "linebreak" },
+          headStyles: { font: PDF_FONT_FAMILY_SANS, fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold" },
           theme: "grid",
         })
         y = (pdf as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16
@@ -446,7 +519,7 @@ function drawFooter(pdf: jsPDF, text: string, pageWidth: number, pageHeight: num
   const pageCount = pdf.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {
     pdf.setPage(i)
-    pdf.setFont("helvetica", "normal")
+    pdf.setFont(PDF_FONT_FAMILY_SANS, "normal")
     pdf.setFontSize(8)
     pdf.setTextColor(150)
     pdf.text(text, pageWidth / 2, pageHeight - 28, { align: "center" })
@@ -464,7 +537,9 @@ export async function exportNoteAsPdf(rawTitle: string, rawContent: string): Pro
   })
   if (!dest) return false
 
+  const fontData = await loadPdfFontData()
   const pdf = new jsPDF({ unit: "pt", format: "a4" })
+  registerPdfFonts(pdf, fontData)
 
   const marginLeft   = 50
   const marginRight  = 50
