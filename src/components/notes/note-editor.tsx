@@ -393,7 +393,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
             ref={textareaRef}
             className={cn(
               "h-full w-full resize-none rounded-none border-none shadow-none",
-              "px-5 py-4 font-mono leading-relaxed",
+              "px-5 py-4 font-note-mono leading-relaxed",
               "focus-visible:ring-0"
             )}
             style={{ fontSize }}
@@ -409,7 +409,10 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
             onMouseDown={() => setSelectionButton(null)}
             onMouseUp={handlePreviewSelect}
             style={{ fontSize }}
-            className="h-full overflow-y-auto px-5 py-4 prose prose-neutral dark:prose-invert max-w-none"
+            className={cn(
+              "h-full overflow-y-auto px-5 py-4 prose prose-neutral dark:prose-invert max-w-none",
+              "font-note-sans prose-code:font-note-mono prose-pre:font-note-mono"
+            )}
           >
 
             {content.trim() ? (
