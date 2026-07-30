@@ -152,8 +152,8 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
                   <Globe className="size-4 text-muted-foreground hidden [img+&]:block" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{editTitle || extractDomain(url)}</p>
-                  <p className="text-xs text-muted-foreground truncate">{extractDomain(url)}</p>
+                  <p className="text-sm font-medium break-words">{editTitle || extractDomain(url)}</p>
+                  <p className="text-xs text-muted-foreground break-words">{extractDomain(url)}</p>
                 </div>
               </div>
 
