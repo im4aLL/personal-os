@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Search, Plus } from "lucide-react"
+import { Search, Plus, Eye, EyeOff } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { Button } from "#components/ui/button"
 import { Input } from "#components/ui/input"
@@ -8,6 +8,8 @@ import { NoteListItem } from "./note-list-item"
 import { useNotesStore } from "#store/notes"
 import { noteDisplayTitle } from "#lib/types/note"
 import { cn } from "#lib/utils"
+
+const PRIVACY_MODE_KEY = "personal-os-notes-privacy-mode"
 
 function relativeDate(iso: string): string {
   const now   = Date.now()
@@ -35,6 +37,15 @@ export function NoteList() {
 
   const [search]           = useState("")
   const [debouncedSearch]  = useDebounce(search, 300)
+  const [privacyMode, setPrivacyMode] = useState(
+    () => localStorage.getItem(PRIVACY_MODE_KEY) === "true"
+  )
+
+  function togglePrivacyMode() {
+    const next = !privacyMode
+    localStorage.setItem(PRIVACY_MODE_KEY, String(next))
+    setPrivacyMode(next)
+  }
 
   useEffect(() => { loadNotes() }, [loadNotes])
 
@@ -51,9 +62,19 @@ export function NoteList() {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b">
         <span className="text-sm font-semibold">Notes</span>
-        <Button variant="ghost" size="icon-sm" onClick={createNote}>
-          <Plus className="size-4" />
-        </Button>
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={togglePrivacyMode}
+            title={privacyMode ? "Show note titles" : "Hide note titles"}
+          >
+            {privacyMode ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={createNote}>
+            <Plus className="size-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Search — rendered but wired up via controlled input */}
@@ -92,6 +113,7 @@ export function NoteList() {
               date={relativeDate(note.updated_at)}
               selected={selectedId === note.id}
               pinned={note.pinned}
+              masked={privacyMode && selectedId !== note.id}
               onClick={() => selectNote(note.id)}
               onTogglePin={() => useNotesStore.getState().togglePin(note.id)}
             />

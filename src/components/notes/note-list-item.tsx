@@ -6,11 +6,12 @@ interface NoteListItemProps {
   date: string
   selected?: boolean
   pinned?: boolean
+  masked?: boolean
   onClick?: () => void
   onTogglePin?: () => void
 }
 
-export function NoteListItem({ title, date, selected, pinned, onClick, onTogglePin }: NoteListItemProps) {
+export function NoteListItem({ title, date, selected, pinned, masked, onClick, onTogglePin }: NoteListItemProps) {
   return (
     <button
       onClick={onClick}
@@ -36,12 +37,13 @@ export function NoteListItem({ title, date, selected, pinned, onClick, onToggleP
       <p
         className={cn(
           "text-sm font-medium leading-snug truncate pr-5",
-          selected ? "text-accent-foreground" : "text-foreground"
+          selected ? "text-accent-foreground" : "text-foreground",
+          masked && "blur-[2px] select-none"
         )}
       >
         {title}
       </p>
-      <p className="text-xs text-muted-foreground mt-0.5">{date}</p>
+      <p className={cn("text-xs text-muted-foreground mt-0.5", masked && "blur-[2px] select-none")}>{date}</p>
     </button>
   )
 }
