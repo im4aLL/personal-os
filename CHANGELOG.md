@@ -5,7 +5,7 @@ All notable changes to Personal OS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - 2026-08-10
+## [1.4.0]
 
 ### Added
 
@@ -19,12 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Projects list now orders by `position` instead of `created_at`
 - Gantt resource column is center-aligned; comment tooltips wrap long text
 - Cloud writes use non-blocking `mirrorToCloud` so local saves succeed even when remote is unreachable
+- New app logo and icon set, with light/dark variants in the sidebar
 
-## [1.3.0] - 2026-07-30
+## [1.3.0]
 
 ### Added
 
-- Note pinning
 - PDF export dialog with per-export footer and date override
 - Embedded Inter and JetBrains Mono fonts in note editor and PDF export
 - Privacy mode toggle on the note list
@@ -34,33 +34,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Scrollbar CSS moved out of `App.css` into its own file
 - Work log entry dates show the weekday
-- Save link dialog wraps long title/domain text to prevent overflow
-
-## [1.2.0] - 2026
-
-### Added
-
-- Note export (Markdown and PDF)
-- Delete confirmation dialog and icons for note export menu
-
-## [1.1.0] - 2026
-
-### Added
-
-- Syntax highlighting and select-to-todo in note preview
-- Synced scroll position between note edit/preview panes
-- Font size controls for the note editor (persisted across modes)
 
 ### Fixed
 
-- Todo drag-and-drop reordering
+- Save link dialog overflow by wrapping long title/domain text
 
-## [1.0.0] - 2026
+## [1.2.0]
+
+### Added
+
+- Note pinning to keep important notes at the top of the list
+- Note export for backup or sharing
+
+### Changed
+
+- Confirmation dialog before deleting notes, to prevent accidental data loss
+- Icons added to the note export menu
+
+## [1.1.0]
+
+### Added
+
+- GitHub-themed syntax highlighting for fenced code blocks in note preview (light/dark aware)
+- Floating "Add as todo" button when selecting text in note preview
+- Font size controls for notes, persisted across edit and preview panes
+- Archived todos dialog for viewing/managing archived tasks
+
+### Fixed
+
+- Todo drag-and-drop now correctly reorders cards within and across kanban columns (previously only column changes were tracked; position was silently dropped)
+- Kanban column drop-target highlighting now reacts to hovering over a card, not just empty column space
+- Scroll position now syncs between note edit and preview modes instead of resetting to the top on switch
+
+### Internal
+
+- Migrated todo drag-and-drop to `@dnd-kit/sortable` for proper index-aware drop handling
+
+## [1.0.0-beta]
 
 Initial release.
 
-[1.4.0]: https://github.com/im4aLL/personal-os/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/im4aLL/personal-os/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/im4aLL/personal-os/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/im4aLL/personal-os/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/im4aLL/personal-os/releases/tag/v1.0.0
+Windows and macOS work as expected.
+Linux is available via Snap (`sudo snap install personalos`), with known issues:
+
+- Cloud mode does not work on Arch Linux; WebKitGTK inside the strict Snap sandbox fails the frontend `fetch()` request even though the network itself is fine
+- AUR package registration was disabled at release time
+- The deb package was not tested
