@@ -1,6 +1,6 @@
 [package]
 name = "personal-os"
-version = "1.3.0"
+version = "1.4.0"
 description = "Personal OS"
 authors = ["you"]
 edition = "2021"
