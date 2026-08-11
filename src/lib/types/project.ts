@@ -3,6 +3,7 @@ export interface Project {
   name:       string
   start_date: string   // YYYY-MM-DD
   week_count: number
+  position:   number
   created_at: string
   updated_at: string
 }

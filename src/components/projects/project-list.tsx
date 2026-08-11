@@ -1,20 +1,87 @@
 import { useEffect, useState } from "react"
-import { Plus } from "lucide-react"
+import {
+  DndContext,
+  DragEndEvent,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core"
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
+import { CSS } from "@dnd-kit/utilities"
+import { GripVertical, Plus } from "lucide-react"
 import { Button } from "#components/ui/button"
 import { Skeleton } from "#components/ui/skeleton"
 import { cn } from "#lib/utils"
 import { ProjectDialog } from "./project-dialog"
 import { useProjectsStore } from "#store/projects"
+import type { Project } from "#lib/types/project"
+
+interface ProjectListItemProps {
+  project:    Project
+  isSelected: boolean
+  onSelect:   () => void
+}
+
+function ProjectListItem({ project, isSelected, onSelect }: ProjectListItemProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: project.id,
+  })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        "group flex items-center gap-1 rounded-lg transition-colors hover:bg-accent",
+        isSelected && "bg-accent",
+        isDragging && "opacity-30",
+      )}
+    >
+      <button
+        className="shrink-0 pl-1.5 cursor-grab touch-none text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+        {...listeners}
+        {...attributes}
+      >
+        <GripVertical className="size-3.5" />
+      </button>
+      <button onClick={onSelect} className="flex-1 min-w-0 text-left pr-3 py-2">
+        <p className="text-sm font-medium truncate">{project.name}</p>
+        <p className="text-xs text-muted-foreground">{project.week_count}w · {project.start_date}</p>
+      </button>
+    </div>
+  )
+}
 
 export function ProjectList() {
   const projects   = useProjectsStore(s => s.projects)
   const selectedId = useProjectsStore(s => s.selectedId)
   const loading    = useProjectsStore(s => s.loading)
-  const { loadProjects, selectProject } = useProjectsStore.getState()
+  const { loadProjects, selectProject, reorderProjects } = useProjectsStore.getState()
 
   const [dialogOpen, setDialogOpen] = useState(false)
 
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+  )
+
   useEffect(() => { loadProjects() }, [loadProjects])
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return
+    const ids       = projects.map(p => p.id)
+    const oldIndex  = ids.indexOf(active.id as string)
+    const newIndex  = ids.indexOf(over.id as string)
+    if (oldIndex === -1 || newIndex === -1) return
+    reorderProjects(arrayMove(ids, oldIndex, newIndex))
+  }
 
   return (
     <>
@@ -34,19 +101,18 @@ export function ProjectList() {
           ) : projects.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center pt-4">No projects yet</p>
           ) : (
-            projects.map(project => (
-              <button
-                key={project.id}
-                onClick={() => selectProject(project.id)}
-                className={cn(
-                  "w-full text-left px-3 py-2 rounded-lg transition-colors hover:bg-accent",
-                  selectedId === project.id && "bg-accent"
-                )}
-              >
-                <p className="text-sm font-medium truncate">{project.name}</p>
-                <p className="text-xs text-muted-foreground">{project.week_count}w · {project.start_date}</p>
-              </button>
-            ))
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext items={projects.map(p => p.id)} strategy={verticalListSortingStrategy}>
+                {projects.map(project => (
+                  <ProjectListItem
+                    key={project.id}
+                    project={project}
+                    isSelected={selectedId === project.id}
+                    onSelect={() => selectProject(project.id)}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
           )}
         </div>
       </div>

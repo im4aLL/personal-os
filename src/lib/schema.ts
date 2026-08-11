@@ -82,6 +82,7 @@ export const REMOTE_SCHEMAS = [
     name       TEXT NOT NULL,
     start_date TEXT NOT NULL,
     week_count INTEGER NOT NULL DEFAULT 12,
+    position   INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
@@ -117,10 +118,14 @@ export const REMOTE_SCHEMAS = [
   `ALTER TABLE work_items ADD COLUMN jira_ticket TEXT`,
   `ALTER TABLE todos ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE projects ADD COLUMN position INTEGER NOT NULL DEFAULT 0`,
 ]
 
-// Applies every remote schema statement, tolerating "duplicate column" errors
-// thrown by ALTER TABLE ADD COLUMN when the column already exists.
+// Applies every remote schema statement. Each statement is independent, so a
+// failure on one (e.g. "duplicate column" from an ALTER TABLE ADD COLUMN that
+// already ran) is logged and skipped rather than aborting the whole batch —
+// otherwise one bad/already-applied statement would permanently block every
+// statement listed after it on every future sync.
 // Used by both the setup flow and background sync.
 export async function applyRemoteSchema(
   exec: (sql: string) => Promise<void>
@@ -130,7 +135,7 @@ export async function applyRemoteSchema(
       await exec(sql)
     } catch (err) {
       const msg = (err instanceof Error ? err.message : String(err)).toLowerCase()
-      if (!msg.includes("duplicate column")) throw err
+      if (!msg.includes("duplicate column")) console.warn(`applyRemoteSchema failed for: ${sql}`, err)
     }
   }
 }

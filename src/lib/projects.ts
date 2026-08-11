@@ -15,6 +15,17 @@ function backgroundSync() {
   syncTodos({ silent: true }).catch(err => console.warn("Projects background sync failed:", err))
 }
 
+// Mirrors a write to Turso without letting a flaky/unreachable remote block
+// the local write that already succeeded — backgroundSync() reconciles later.
+async function mirrorToCloud(sql: string, args: unknown[]): Promise<void> {
+  if (getAppMode() !== "cloud") return
+  try {
+    await tursoExecute(sql, args)
+  } catch (err) {
+    console.warn("Failed to mirror write to remote:", err)
+  }
+}
+
 // ── Raw DB row helpers ────────────────────────────────────────────────────────
 
 interface WorkItemRow extends Omit<WorkItem, "is_separator"> {
@@ -29,25 +40,25 @@ function toWorkItem(row: WorkItemRow): WorkItem {
 
 export async function getProjects(): Promise<Project[]> {
   const db = await getDb()
-  return db.select<Project[]>("SELECT * FROM projects ORDER BY created_at ASC")
+  return db.select<Project[]>("SELECT * FROM projects ORDER BY position ASC")
 }
 
 export async function createProject(input: CreateProjectInput): Promise<Project> {
   const db  = await getDb()
   const id  = randomUUID()
   const now = new Date().toISOString()
-  const project: Project = { id, ...input, created_at: now, updated_at: now }
+  const [{ count }] = await db.select<{ count: number }[]>("SELECT COUNT(*) as count FROM projects")
+  const position = count
+  const project: Project = { id, ...input, position, created_at: now, updated_at: now }
 
   await db.execute(
-    "INSERT INTO projects (id,name,start_date,week_count,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6)",
-    [id, input.name, input.start_date, input.week_count, now, now]
+    "INSERT INTO projects (id,name,start_date,week_count,position,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    [id, input.name, input.start_date, input.week_count, position, now, now]
   )
-  if (getAppMode() === "cloud") {
-    await tursoExecute(
-      "INSERT OR IGNORE INTO projects (id,name,start_date,week_count,created_at,updated_at) VALUES (?,?,?,?,?,?)",
-      [id, input.name, input.start_date, input.week_count, now, now]
-    )
-  }
+  await mirrorToCloud(
+    "INSERT OR IGNORE INTO projects (id,name,start_date,week_count,position,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+    [id, input.name, input.start_date, input.week_count, position, now, now]
+  )
   backgroundSync()
   return project
 }
@@ -63,19 +74,15 @@ export async function updateProject(id: string, input: UpdateProjectInput): Prom
     `UPDATE projects SET ${setClauses}, updated_at = $${fields.length + 1} WHERE id = $${fields.length + 2}`,
     [...values, updated_at, id]
   )
-  if (getAppMode() === "cloud") {
-    const setClouds = fields.map(f => `${f} = ?`).join(", ")
-    await tursoExecute(`UPDATE projects SET ${setClouds}, updated_at = ? WHERE id = ?`, [...values, updated_at, id])
-  }
+  const setClouds = fields.map(f => `${f} = ?`).join(", ")
+  await mirrorToCloud(`UPDATE projects SET ${setClouds}, updated_at = ? WHERE id = ?`, [...values, updated_at, id])
   backgroundSync()
 }
 
 export async function deleteProject(id: string): Promise<void> {
   const db = await getDb()
   await db.execute("DELETE FROM projects WHERE id = $1", [id])
-  if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM projects WHERE id = ?", [id])
-  }
+  await mirrorToCloud("DELETE FROM projects WHERE id = ?", [id])
   backgroundSync()
 }
 
@@ -99,12 +106,10 @@ export async function createPhase(projectId: string, input: CreatePhaseInput, po
     "INSERT INTO project_phases (id,project_id,name,color,position,created_at) VALUES ($1,$2,$3,$4,$5,$6)",
     [id, projectId, input.name, input.color, position, now]
   )
-  if (getAppMode() === "cloud") {
-    await tursoExecute(
-      "INSERT OR IGNORE INTO project_phases (id,project_id,name,color,position,created_at) VALUES (?,?,?,?,?,?)",
-      [id, projectId, input.name, input.color, position, now]
-    )
-  }
+  await mirrorToCloud(
+    "INSERT OR IGNORE INTO project_phases (id,project_id,name,color,position,created_at) VALUES (?,?,?,?,?,?)",
+    [id, projectId, input.name, input.color, position, now]
+  )
   backgroundSync()
   return phase
 }
@@ -116,19 +121,15 @@ export async function updatePhase(id: string, input: UpdatePhaseInput): Promise<
   const values     = fields.map(f => input[f] ?? null)
 
   await db.execute(`UPDATE project_phases SET ${setClauses} WHERE id = $${fields.length + 1}`, [...values, id])
-  if (getAppMode() === "cloud") {
-    const setClouds = fields.map(f => `${f} = ?`).join(", ")
-    await tursoExecute(`UPDATE project_phases SET ${setClouds} WHERE id = ?`, [...values, id])
-  }
+  const setClouds = fields.map(f => `${f} = ?`).join(", ")
+  await mirrorToCloud(`UPDATE project_phases SET ${setClouds} WHERE id = ?`, [...values, id])
   backgroundSync()
 }
 
 export async function deletePhase(id: string): Promise<void> {
   const db = await getDb()
   await db.execute("DELETE FROM project_phases WHERE id = $1", [id])
-  if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM project_phases WHERE id = ?", [id])
-  }
+  await mirrorToCloud("DELETE FROM project_phases WHERE id = ?", [id])
   backgroundSync()
 }
 
@@ -166,15 +167,13 @@ export async function createWorkItem(projectId: string, input: CreateWorkItemInp
      input.status, input.start_week, input.end_week, input.position,
      input.is_separator ? 1 : 0, now, now]
   )
-  if (getAppMode() === "cloud") {
-    await tursoExecute(
-      `INSERT OR IGNORE INTO work_items (id,project_id,phase_id,title,person,comment,jira_ticket,status,start_week,end_week,position,is_separator,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [id, projectId, input.phase_id, input.title, input.person, input.comment, input.jira_ticket,
-       input.status, input.start_week, input.end_week, input.position,
-       input.is_separator ? 1 : 0, now, now]
-    )
-  }
+  await mirrorToCloud(
+    `INSERT OR IGNORE INTO work_items (id,project_id,phase_id,title,person,comment,jira_ticket,status,start_week,end_week,position,is_separator,created_at,updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [id, projectId, input.phase_id, input.title, input.person, input.comment, input.jira_ticket,
+     input.status, input.start_week, input.end_week, input.position,
+     input.is_separator ? 1 : 0, now, now]
+  )
   backgroundSync()
 
   const phases = await getPhasesForProject(projectId)
@@ -193,17 +192,15 @@ export async function updateWorkItem(id: string, input: UpdateWorkItemInput): Pr
     `UPDATE work_items SET ${setClauses}, updated_at = $${fields.length + 1} WHERE id = $${fields.length + 2}`,
     [...values, updated_at, id]
   )
-  if (getAppMode() === "cloud") {
-    const setClouds = fields.map(f => `${f} = ?`).join(", ")
-    await tursoExecute(`UPDATE work_items SET ${setClouds}, updated_at = ? WHERE id = ?`, [...values, updated_at, id])
-  }
+  const setClouds = fields.map(f => `${f} = ?`).join(", ")
+  await mirrorToCloud(`UPDATE work_items SET ${setClouds}, updated_at = ? WHERE id = ?`, [...values, updated_at, id])
   backgroundSync()
 }
 
 export async function deleteWorkItem(id: string): Promise<void> {
   const db = await getDb()
   await db.execute("DELETE FROM work_items WHERE id = $1", [id])
-  if (getAppMode() === "cloud") await tursoExecute("DELETE FROM work_items WHERE id = ?", [id])
+  await mirrorToCloud("DELETE FROM work_items WHERE id = ?", [id])
   backgroundSync()
 }
 
@@ -213,6 +210,26 @@ export async function reorderWorkItems(_projectId: string, orderedIds: string[])
   for (let i = 0; i < orderedIds.length; i++) {
     await db.execute(
       "UPDATE work_items SET position = $1, updated_at = $2 WHERE id = $3",
+      [i, updated_at, orderedIds[i]]
+    )
+    await mirrorToCloud(
+      "UPDATE work_items SET position = ?, updated_at = ? WHERE id = ?",
+      [i, updated_at, orderedIds[i]]
+    )
+  }
+  backgroundSync()
+}
+
+export async function reorderProjects(orderedIds: string[]): Promise<void> {
+  const db         = await getDb()
+  const updated_at = new Date().toISOString()
+  for (let i = 0; i < orderedIds.length; i++) {
+    await db.execute(
+      "UPDATE projects SET position = $1, updated_at = $2 WHERE id = $3",
+      [i, updated_at, orderedIds[i]]
+    )
+    await mirrorToCloud(
+      "UPDATE projects SET position = ?, updated_at = ? WHERE id = ?",
       [i, updated_at, orderedIds[i]]
     )
   }

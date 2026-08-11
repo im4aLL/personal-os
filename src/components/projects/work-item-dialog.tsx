@@ -5,6 +5,7 @@ import { Input } from "#components/ui/input"
 import { Label } from "#components/ui/label"
 import { Textarea } from "#components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#components/ui/select"
+import { ResourceNameInput } from "#components/projects/resource-name-input"
 import { useProjectsStore } from "#store/projects"
 import { updateWorkItem } from "#lib/projects"
 import type { WorkItemWithPhase } from "#lib/types/project"
@@ -22,6 +23,10 @@ export function WorkItemDialog({ open, onOpenChange, item }: WorkItemDialogProps
   const selectedProject = useProjectsStore(s => s.projects.find(p => p.id === s.selectedId))
   const weekCount = selectedProject?.week_count ?? 12
   const isEdit    = !!item
+
+  const personSuggestions = Array.from(
+    new Set(workItems.map(w => w.person).filter((p): p is string => !!p))
+  ).sort((a, b) => a.localeCompare(b))
 
   const [phaseId,    setPhaseId]    = useState("")
   const [title,      setTitle]      = useState("")
@@ -120,7 +125,7 @@ export function WorkItemDialog({ open, onOpenChange, item }: WorkItemDialogProps
 
           <div className="space-y-2">
             <Label>Resource <span className="text-muted-foreground font-normal">(optional)</span></Label>
-            <Input placeholder="Person name" value={person} onChange={e => setPerson(e.target.value)} />
+            <ResourceNameInput value={person} suggestions={personSuggestions} onChange={setPerson} />
           </div>
 
           <div className="space-y-2">

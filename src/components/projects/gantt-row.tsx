@@ -1,4 +1,7 @@
-import { MessageSquare, Pencil, Trash2, ExternalLink, MoreHorizontal } from "lucide-react"
+import type { CSSProperties } from "react"
+import { MessageSquare, Pencil, Trash2, ExternalLink, MoreHorizontal, GripVertical } from "lucide-react"
+import { useSortable } from "@dnd-kit/sortable"
+import { CSS } from "@dnd-kit/utilities"
 import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import { Button } from "#components/ui/button"
 import {
@@ -17,18 +20,36 @@ interface GanttRowProps {
   onDelete:  (id: string) => void
 }
 
-function SeparatorRow({ weekCount, onDelete }: { weekCount: number; onDelete: () => void }) {
+interface SeparatorRowProps {
+  weekCount:  number
+  onDelete:   () => void
+  setNodeRef: (node: HTMLElement | null) => void
+  style:      CSSProperties
+  isDragging: boolean
+  listeners:  ReturnType<typeof useSortable>["listeners"]
+  attributes: ReturnType<typeof useSortable>["attributes"]
+}
+
+function SeparatorRow({ weekCount, onDelete, setNodeRef, style, isDragging, listeners, attributes }: SeparatorRowProps) {
   const cols = `320px 120px repeat(${weekCount}, minmax(72px, 1fr))`
   return (
     <div
-      className="group grid border-b-2 border-border/50"
-      style={{ gridTemplateColumns: cols, height: "40px" }}
+      ref={setNodeRef}
+      style={{ ...style, gridTemplateColumns: cols, height: "40px" }}
+      className={cn("group grid border-b-2 border-border/50", isDragging && "opacity-30")}
     >
-      <div className="bg-background border-r flex items-center px-2">
+      <div className="bg-background border-r flex items-center gap-1 pl-1.5 pr-2">
+        <button
+          className="shrink-0 cursor-grab touch-none text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity"
+          {...listeners}
+          {...attributes}
+        >
+          <GripVertical className="size-3.5" />
+        </button>
         <Button
           variant="ghost"
           size="icon-xs"
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+          className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
           onClick={onDelete}
         >
           <Trash2 className="size-3" />
@@ -40,7 +61,27 @@ function SeparatorRow({ weekCount, onDelete }: { weekCount: number; onDelete: ()
 }
 
 export function GanttRow({ item, weekCount, onEdit, onDelete }: GanttRowProps) {
-  if (item.is_separator) return <SeparatorRow weekCount={weekCount} onDelete={() => onDelete(item.id)} />
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+  })
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  }
+
+  if (item.is_separator) {
+    return (
+      <SeparatorRow
+        weekCount={weekCount}
+        onDelete={() => onDelete(item.id)}
+        setNodeRef={setNodeRef}
+        style={style}
+        isDragging={isDragging}
+        listeners={listeners}
+        attributes={attributes}
+      />
+    )
+  }
 
   const cols     = `320px 120px repeat(${weekCount}, minmax(72px, 1fr))`
   const opacity  = STATUS_OPACITY[item.status]
@@ -51,12 +92,23 @@ export function GanttRow({ item, weekCount, onEdit, onDelete }: GanttRowProps) {
 
   return (
     <div
-      className="group grid border-b border-border/40 hover:bg-accent/20 transition-colors"
-      style={{ gridTemplateColumns: cols, gridTemplateRows: "40px" }}
+      ref={setNodeRef}
+      style={{ ...style, gridTemplateColumns: cols, gridTemplateRows: "40px" }}
+      className={cn(
+        "group grid border-b border-border/40 hover:bg-accent/20 transition-colors",
+        isDragging && "opacity-30"
+      )}
     >
       {/* Task */}
-      <div className="z-20 flex items-center gap-1.5 border-r bg-background px-3"
+      <div className="z-20 flex items-center gap-1.5 border-r bg-background pl-1.5 pr-3"
         style={{ gridColumn: 1, gridRow: 1 }}>
+        <button
+          className="shrink-0 cursor-grab touch-none text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity"
+          {...listeners}
+          {...attributes}
+        >
+          <GripVertical className="size-3.5" />
+        </button>
         <Tooltip>
           <TooltipTrigger asChild>
             <span
@@ -89,7 +141,7 @@ export function GanttRow({ item, weekCount, onEdit, onDelete }: GanttRowProps) {
               <MessageSquare className="size-3.5 shrink-0 text-muted-foreground/60" />
             </TooltipTrigger>
             <TooltipContent side="right" className="max-w-[200px]">
-              <p className="text-xs">{item.comment}</p>
+              <p className="text-xs break-all">{item.comment}</p>
             </TooltipContent>
           </Tooltip>
         )}
@@ -118,7 +170,7 @@ export function GanttRow({ item, weekCount, onEdit, onDelete }: GanttRowProps) {
       </div>
 
       {/* Person */}
-      <div className="z-20 flex items-center border-r bg-background px-3"
+      <div className="z-20 flex items-center justify-center border-r bg-background px-3"
         style={{ gridColumn: 2, gridRow: 1 }}>
         <span className="text-xs text-muted-foreground truncate">{item.person ?? ""}</span>
       </div>

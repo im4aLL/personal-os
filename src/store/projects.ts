@@ -1,8 +1,8 @@
 import { create } from "zustand"
 import {
-  getProjects, createProject,
+  getProjects, createProject, reorderProjects,
   getPhasesForProject, createPhase, updatePhase, deletePhase,
-  getWorkItemsForProject, createWorkItem, deleteWorkItem,
+  getWorkItemsForProject, createWorkItem, deleteWorkItem, reorderWorkItems,
 } from "#lib/projects"
 import type {
   Project, ProjectPhase, WorkItemWithPhase,
@@ -25,6 +25,7 @@ interface ProjectsStore {
   addProject:         (input: CreateProjectInput) => Promise<Project>
   patchProject:       (id: string, patch: Partial<Project>) => void
   removeProject:      (id: string) => void
+  reorderProjects:    (orderedIds: string[]) => Promise<void>
 
   addPhase:           (input: CreatePhaseInput) => Promise<void>
   patchPhase:         (id: string, patch: Partial<ProjectPhase>) => void
@@ -35,6 +36,7 @@ interface ProjectsStore {
   patchWorkItem:      (id: string, patch: Partial<WorkItemWithPhase>) => void
   removeWorkItem:     (id: string) => Promise<void>
   addSeparator:       () => Promise<void>
+  reorderWorkItems:   (orderedIds: string[]) => Promise<void>
 }
 
 export const useProjectsStore = create<ProjectsStore>((set, get) => ({
@@ -100,6 +102,25 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       selectedId: s.selectedId === id ? null : s.selectedId,
     })),
 
+  reorderProjects: async (orderedIds) => {
+    const previous = get().projects
+    const byId = new Map(previous.map(p => [p.id, p]))
+    const reordered = orderedIds
+      .map((id, i) => {
+        const p = byId.get(id)
+        return p ? { ...p, position: i } : null
+      })
+      .filter((p): p is Project => p !== null)
+    set({ projects: reordered })
+
+    try {
+      await reorderProjects(orderedIds)
+    } catch (err) {
+      console.error("Failed to reorder projects:", err)
+      set({ projects: previous })
+    }
+  },
+
   addPhase: async (input) => {
     const { selectedId, phases } = get()
     if (!selectedId) return
@@ -161,5 +182,25 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       is_separator: true,
     })
     set(s => ({ workItems: [...s.workItems, item] }))
+  },
+
+  reorderWorkItems: async (orderedIds) => {
+    const { selectedId, workItems: previous } = get()
+    if (!selectedId) return
+    const byId = new Map(previous.map(w => [w.id, w]))
+    const reordered = orderedIds
+      .map((id, i) => {
+        const w = byId.get(id)
+        return w ? { ...w, position: i } : null
+      })
+      .filter((w): w is WorkItemWithPhase => w !== null)
+    set({ workItems: reordered })
+
+    try {
+      await reorderWorkItems(selectedId, orderedIds)
+    } catch (err) {
+      console.error("Failed to reorder work items:", err)
+      set({ workItems: previous })
+    }
   },
 }))

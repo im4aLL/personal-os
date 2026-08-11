@@ -361,13 +361,13 @@ async function syncProjects(): Promise<void> {
     const l = localProjectMap.get(r.id)
     if (!l) {
       await db.execute(
-        "INSERT OR IGNORE INTO projects (id,name,start_date,week_count,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6)",
-        [r.id, r.name, r.start_date, r.week_count, r.created_at, r.updated_at]
+        "INSERT OR IGNORE INTO projects (id,name,start_date,week_count,position,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+        [r.id, r.name, r.start_date, r.week_count, r.position, r.created_at, r.updated_at]
       )
     } else if (r.updated_at > l.updated_at) {
       await db.execute(
-        "UPDATE projects SET name=$1,start_date=$2,week_count=$3,updated_at=$4 WHERE id=$5",
-        [r.name, r.start_date, r.week_count, r.updated_at, r.id]
+        "UPDATE projects SET name=$1,start_date=$2,week_count=$3,position=$4,updated_at=$5 WHERE id=$6",
+        [r.name, r.start_date, r.week_count, r.position, r.updated_at, r.id]
       )
     }
   }
@@ -375,13 +375,13 @@ async function syncProjects(): Promise<void> {
     const r = remoteProjectMap.get(l.id)
     if (!r) {
       await tursoExecute(
-        "INSERT OR IGNORE INTO projects (id,name,start_date,week_count,created_at,updated_at) VALUES (?,?,?,?,?,?)",
-        [l.id, l.name, l.start_date, l.week_count, l.created_at, l.updated_at]
+        "INSERT OR IGNORE INTO projects (id,name,start_date,week_count,position,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+        [l.id, l.name, l.start_date, l.week_count, l.position, l.created_at, l.updated_at]
       )
     } else if (l.updated_at > r.updated_at) {
       await tursoExecute(
-        "UPDATE projects SET name=?,start_date=?,week_count=?,updated_at=? WHERE id=?",
-        [l.name, l.start_date, l.week_count, l.updated_at, l.id]
+        "UPDATE projects SET name=?,start_date=?,week_count=?,position=?,updated_at=? WHERE id=?",
+        [l.name, l.start_date, l.week_count, l.position, l.updated_at, l.id]
       )
     }
   }
