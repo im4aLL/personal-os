@@ -24,7 +24,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["deb", "rpm", "appimage"],
     "copyright": "© 2026 Hadi. All rights reserved.",
     "category": "Productivity",
     "shortDescription": "Your personal operating system for tasks, notes, links and projects.",

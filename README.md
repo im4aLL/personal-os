@@ -68,6 +68,28 @@ Personal OS centralizes everyday work and personal productivity into a single de
 
 ---
 
+## Download & Install
+
+Prebuilt binaries for every Linux distribution are published on the
+[GitHub Releases page](https://github.com/im4aLL/personal-os/releases). Grab the
+asset that matches your distro (replace `<version>` with the release version,
+e.g. `1.4.0`):
+
+| Distro                        | Asset                                              | Install                                                            |
+| ----------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| Debian / Ubuntu / Mint        | `Personal OS_<version>_amd64.deb`                  | `sudo apt install ./Personal\ OS_<version>_amd64.deb`              |
+| Fedora / RHEL / OpenSUSE      | `Personal OS-<version>-1.x86_64.rpm`              | `sudo dnf install ./Personal\ OS-<version>-1.x86_64.rpm`           |
+| Arch (local package)          | `personal-os-<version>-1-x86_64.pkg.tar.zst`       | `sudo pacman -U ./personal-os-<version>-1-x86_64.pkg.tar.zst`      |
+| Any (portable)                | `Personal OS_<version>_amd64.AppImage`             | `chmod +x` it, then run it                                         |
+| Snap (strict)                 | `personalos_<version>_amd64.snap`                  | `sudo snap install --dangerous ./personalos_<version>_amd64.snap`  |
+
+The `.deb` / `.rpm` / `.pkg.tar.zst` assets pull in their runtime dependencies
+(WebKitGTK, GTK, etc.) automatically. The AppImage is self-contained and needs
+no installer — just make it executable and launch it. After installing, open
+**Personal OS** from your app menu or run `personal-os`.
+
+---
+
 ## Getting Started
 
 ### Prerequisites

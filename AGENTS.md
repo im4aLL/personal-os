@@ -109,6 +109,32 @@ shadcn aliases (in components.json) map: `ui` -> `#components/ui`,
   `tauri.conf.json` (`devUrl`).
 - Do not edit generated files under `src-tauri/gen/` or `src-tauri/target/`.
 
+## Packaging (Linux)
+
+Linux packages are produced from the Tauri bundles. `src-tauri/tauri.conf.json`
+has `bundle.targets: ["deb", "rpm"]`, so `npm run tauri build` emits:
+
+- `.deb` -> `src-tauri/target/release/bundle/deb/` (Debian/Ubuntu/Mint)
+- `.rpm` -> `src-tauri/target/release/bundle/rpm/` (Fedora/RHEL/OpenSUSE)
+
+Build both at once with:
+
+```bash
+NO_STRIP=1 APPIMAGE_EXTRACT_AND_RUN=1 npm run tauri build -- --bundles deb,rpm
+```
+
+- **Arch**: there is no AUR submission. A local Arch package is built from the
+  extracted deb tree via `pkgbuild/PKGBUILD` (see `AUR.md` for the full
+  walkthrough). The `_debdata` path uses the Tauri `productName` (`Personal OS`)
+  and must be updated on every version bump.
+- **Snap**: `snapcraft.yaml` at the repo root builds the strict snap. Run it
+  with `sg lxd -c 'snapcraft pack'` if the current shell's `id` output does not
+  include the `lxd` group.
+
+Bump every version string together: `package.json`/`Cargo.toml`/`tauri.conf.json`
+version, `snapcraft.yaml` version, and the `pkgver`/`_debdata` in
+`pkgbuild/PKGBUILD`.
+
 ## Sync Rules
 
 This app has two sync modes driven by `getAppMode()` from `#lib/config`:
