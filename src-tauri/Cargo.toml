@@ -2,7 +2,8 @@
 name = "personal-os"
 version = "1.4.0"
 description = "Personal OS"
-authors = ["you"]
+authors = ["Md Habibullah Al Hadi"]
+license = "MIT"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

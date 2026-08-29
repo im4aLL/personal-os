@@ -8,6 +8,7 @@ description: |
 
 grade: stable
 confinement: strict
+license: MIT
 
 layout:
   /usr/lib/$SNAPCRAFT_ARCH_TRIPLET/webkit2gtk-4.1:

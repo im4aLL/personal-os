@@ -25,10 +25,10 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "rpm", "appimage"],
-    "copyright": "© 2026 Hadi. All rights reserved.",
+    "copyright": "Copyright (c) 2026 Md Habibullah Al Hadi",
     "category": "Productivity",
     "shortDescription": "Your personal operating system for tasks, notes, links and projects.",
-    "longDescription": "Personal OS is a local-first desktop app for managing todos, notes, saved links, work logs and project timelines — with optional cloud sync.",
+    "longDescription": "Personal OS is a local-first desktop app for managing todos, notes, saved links, work logs and project timelines, with optional cloud sync.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
