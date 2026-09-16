@@ -40,7 +40,7 @@ export function AppSidebar() {
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-semibold">Personal OS</span>
-                  <span className="text-xs text-muted-foreground">v1.4.0</span>
+                  <span className="text-xs text-muted-foreground">v1.5.0</span>
                 </div>
               </a>
             </SidebarMenuButton>

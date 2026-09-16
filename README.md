@@ -76,7 +76,7 @@ Available for Linux, Windows, and macOS (Apple Silicon).
 Prebuilt installers for Linux, Windows, and macOS are published on the
 [GitHub Releases page](https://github.com/im4aLL/personal-os/releases).
 Grab the asset that matches your platform (replace `<version>` with the release
-version, e.g. `1.4.0`):
+version, e.g. `1.5.0`):
 
 | Platform                 | Asset                                                            | Install                                                                        |
 | ------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------ |

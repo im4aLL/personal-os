@@ -135,6 +135,24 @@ export async function deletePhase(id: string): Promise<void> {
 
 // ── Work items ────────────────────────────────────────────────────────────────
 
+export interface ProjectProgress {
+  project_id: string
+  total:      number
+  done:       number
+}
+
+export async function getProjectProgress(): Promise<ProjectProgress[]> {
+  const db = await getDb()
+  return db.select<ProjectProgress[]>(
+    `SELECT project_id,
+            COUNT(*) AS total,
+            COUNT(CASE WHEN status = 'done' THEN 1 END) AS done
+     FROM work_items
+     WHERE is_separator = 0
+     GROUP BY project_id`
+  )
+}
+
 export async function getWorkItemsForProject(projectId: string): Promise<WorkItemWithPhase[]> {
   const db    = await getDb()
   const rows  = await db.select<WorkItemRow[]>(

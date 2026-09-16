@@ -26,7 +26,7 @@ import {
 } from "#components/ui/alert-dialog"
 import { NoteTagInput } from "./note-tag-input"
 import { PdfExportDialog } from "./pdf-export-dialog"
-import { getNoteById, updateNote, deleteNote } from "#lib/notes"
+import { getNoteById, updateNote, deleteNote, setTagsForNote } from "#lib/notes"
 import { createTodo } from "#lib/todos"
 import { exportNoteAsTxt, exportNoteAsMarkdown, exportNoteAsPdf } from "#lib/export-note"
 import { useNotesStore } from "#store/notes"
@@ -79,10 +79,24 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const [debouncedContent] = useDebounce(content, 1000)
 
   // Track last-saved values to avoid redundant writes
-  const savedRef  = useRef({ title: "", content: "" })
+  const savedRef  = useRef({ title: "", content: "", tags: [] as string[] })
   // Track latest values for flush-on-note-change
-  const latestRef = useRef({ title: "", content: "" })
+  const latestRef = useRef({ title: "", content: "", tags: [] as string[] })
   const noteIdRef = useRef(noteId)
+  // Serialize tag writes per note so rapid add/remove/switch cannot
+  // interleave DELETE + INSERT sequences (H3).
+  const tagWritesRef = useRef(new Map<string, Promise<void>>())
+
+  function queueTagWrite(targetId: string, tagsToWrite: string[]): Promise<void> {
+    const prev = tagWritesRef.current.get(targetId) ?? Promise.resolve()
+    const next = prev.catch(() => {}).then(() => setTagsForNote(targetId, tagsToWrite))
+    tagWritesRef.current.set(targetId, next.catch(() => {}))
+    return next
+  }
+
+  function tagsEqual(a: string[], b: string[]): boolean {
+    return a.length === b.length && a.every((v, i) => v === b[i])
+  }
 
   useEffect(() => {
     const prevId = noteIdRef.current
@@ -94,6 +108,9 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
         title:   prev.title.trim() || null,
         content: prev.content,
       }).catch(console.error)
+    }
+    if (prevId && !tagsEqual(prev.tags, saved.tags)) {
+      void queueTagWrite(prevId, prev.tags).catch(console.error)
     }
 
     noteIdRef.current = noteId
@@ -112,8 +129,8 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
       setContent(note.content)
       setTags(note.tags)
       setPinned(note.pinned)
-      savedRef.current  = { title: note.title ?? "", content: note.content }
-      latestRef.current = { title: note.title ?? "", content: note.content }
+      savedRef.current  = { title: note.title ?? "", content: note.content, tags: [...note.tags] }
+      latestRef.current = { title: note.title ?? "", content: note.content, tags: [...note.tags] }
       setLoaded(true)
       // Focus title for new notes, textarea for existing ones
       requestAnimationFrame(() => {
@@ -133,7 +150,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     if (debouncedTitle === s.title && debouncedContent === s.content) return
 
     setSaveStatus("saving")
-    savedRef.current = { title: debouncedTitle, content: debouncedContent }
+    savedRef.current = { title: debouncedTitle, content: debouncedContent, tags: savedRef.current.tags }
 
     const now = new Date().toISOString()
     updateNote(noteId, {
@@ -227,6 +244,16 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   function handleContentChange(v: string) {
     setContent(v)
     latestRef.current.content = v
+  }
+
+  function handleTagsChange(next: string[]) {
+    setTags(next)
+    latestRef.current.tags = next
+    void queueTagWrite(noteId, next).then(() => {
+      if (noteIdRef.current === noteId) {
+        savedRef.current.tags = next
+      }
+    }).catch(console.error)
   }
 
   async function handleTogglePin() {
@@ -381,7 +408,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
           value={title}
           onChange={e => handleTitleChange(e.target.value)}
         />
-        <NoteTagInput noteId={noteId} tags={tags} onChange={setTags} />
+        <NoteTagInput tags={tags} onChange={handleTagsChange} />
       </div>
 
       <Separator />

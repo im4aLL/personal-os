@@ -12,7 +12,7 @@ import { useLinksStore } from "#store/links"
 import { useWorkLogsStore } from "#store/work-logs"
 import { useProjectsStore } from "#store/projects"
 import { noteDisplayTitle } from "#lib/types/note"
-import { getCurrentWeek } from "#lib/week-utils"
+import { getProjectCompletion } from "#lib/project-progress"
 import type { TodoPriority } from "#lib/types/todo"
 import { createTodo } from "#lib/todos"
 import { TodoDialog, type TodoFormValues } from "#components/todos/todo-dialog"
@@ -99,6 +99,7 @@ export default function DashboardPage() {
   const links    = useLinksStore(s => s.links)
   const logs     = useWorkLogsStore(s => s.logs)
   const projects = useProjectsStore(s => s.projects)
+  const progress = useProjectsStore(s => s.progress)
 
   const [quickAddOpen, setQuickAddOpen] = useState(false)
 
@@ -242,15 +243,16 @@ export default function DashboardPage() {
               {projects.length === 0 ? (
                 <EmptyState text="No projects yet" />
               ) : projects.map(project => {
-                const currentWeek = getCurrentWeek(project.start_date, project.week_count)
-                const week = currentWeek ?? 0
-                const pct  = Math.min(100, Math.round((week / project.week_count) * 100))
+                const { pct, isDone, detail } = getProjectCompletion(project, progress[project.id])
                 return (
-                  <div key={project.id} className="rounded-lg border p-3 transition-colors hover:bg-accent/50">
+                  <div key={project.id} className={cn("rounded-lg border p-3 transition-colors hover:bg-accent/50", isDone && "opacity-60")}>
                     <div className="flex items-baseline justify-between text-sm mb-2">
-                      <span className="font-medium">{project.name}</span>
+                      <span className="font-medium flex items-center gap-2">
+                        {project.name}
+                        {isDone && <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">Done</Badge>}
+                      </span>
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {currentWeek ? `Week ${week}/${project.week_count}` : `${project.week_count} weeks`} · {pct}%
+                        {detail} · {pct}%
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-muted overflow-hidden">

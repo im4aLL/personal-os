@@ -15,7 +15,7 @@ NO_STRIP=1 APPIMAGE_EXTRACT_AND_RUN=1 npm run tauri build -- --bundles deb,rpm
 This produces, among others, the extracted deb tree at:
 
 ```
-src-tauri/target/release/bundle/deb/Personal OS_1.4.0_amd64/data
+src-tauri/target/release/bundle/deb/Personal OS_1.5.0_amd64/data
 ```
 
 The Arch package is built from that `data/` tree. The same build also emits

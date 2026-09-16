@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "#components/ui/alert-dialog"
-import { Badge } from "#components/ui/badge"
+import { TagBadge } from "#components/ui/tag-input"
 import { Button, buttonVariants } from "#components/ui/button"
 import { cn } from "#lib/utils"
 import { deleteWorkLog } from "#lib/work-logs"
@@ -71,9 +71,9 @@ export function WorkLogItem({ log, onEdit }: WorkLogItemProps) {
         {log.tags.length > 0 && (
           <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
             {log.tags.map(tag => (
-              <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0 h-4 font-normal">
+              <TagBadge key={tag}>
                 {tag}
-              </Badge>
+              </TagBadge>
             ))}
           </div>
         )}

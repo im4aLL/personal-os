@@ -10,6 +10,117 @@ function backgroundSync() {
   syncTodos({ silent: true }).catch(err => console.warn("Links background sync failed:", err))
 }
 
+export const LINKS_PAGE_SIZE = 50
+
+export interface LinksPageCursor {
+  created_at: string
+  id:        string
+}
+
+export interface GetLinksPageParams {
+  limit:  number
+  cursor?: LinksPageCursor | null
+  query?:  string
+  tag?:    string
+}
+
+export interface LinksPage {
+  links:      LinkWithTags[]
+  nextCursor: LinksPageCursor | null
+}
+
+async function attachTagsToPage(links: Link[]): Promise<LinkWithTags[]> {
+  if (links.length === 0) return []
+  const db = await getDb()
+  const placeholders = links.map((_, i) => `$${i + 1}`).join(",")
+  const ids = links.map(l => l.id)
+  const tags = await db.select<LinkTag[]>(
+    `SELECT * FROM link_tags WHERE link_id IN (${placeholders}) ORDER BY created_at ASC`,
+    ids
+  )
+
+  const tagMap = new Map<string, string[]>()
+  for (const tag of tags) {
+    const list = tagMap.get(tag.link_id) ?? []
+    list.push(tag.name)
+    tagMap.set(tag.link_id, list)
+  }
+
+  return links.map(l => ({ ...l, tags: tagMap.get(l.id) ?? [] }))
+}
+
+export async function getLinksPage({ limit, cursor, query, tag }: GetLinksPageParams): Promise<LinksPage> {
+  const db = await getDb()
+  const trimmedQuery = query?.trim()
+  let links: Link[]
+
+  if (tag) {
+    if (cursor) {
+      links = await db.select<Link[]>(
+        `SELECT DISTINCT l.* FROM links l
+         JOIN link_tags t ON t.link_id = l.id
+         WHERE t.name = $1 AND (l.created_at < $2 OR (l.created_at = $2 AND l.id < $3))
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT $4`,
+        [tag, cursor.created_at, cursor.id, limit]
+      )
+    } else {
+      links = await db.select<Link[]>(
+        `SELECT DISTINCT l.* FROM links l
+         JOIN link_tags t ON t.link_id = l.id
+         WHERE t.name = $1
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT $2`,
+        [tag, limit]
+      )
+    }
+  } else if (trimmedQuery) {
+    const like = `%${trimmedQuery}%`
+    if (cursor) {
+      links = await db.select<Link[]>(
+        `SELECT l.* FROM links l
+         WHERE (l.title LIKE $1 OR l.url LIKE $2)
+           AND (l.created_at < $3 OR (l.created_at = $3 AND l.id < $4))
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT $5`,
+        [like, like, cursor.created_at, cursor.id, limit]
+      )
+    } else {
+      links = await db.select<Link[]>(
+        `SELECT l.* FROM links l
+         WHERE l.title LIKE $1 OR l.url LIKE $2
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT $3`,
+        [like, like, limit]
+      )
+    }
+  } else {
+    if (cursor) {
+      links = await db.select<Link[]>(
+        `SELECT l.* FROM links l
+         WHERE l.created_at < $1 OR (l.created_at = $1 AND l.id < $2)
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT $3`,
+        [cursor.created_at, cursor.id, limit]
+      )
+    } else {
+      links = await db.select<Link[]>(
+        `SELECT l.* FROM links l
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT $1`,
+        [limit]
+      )
+    }
+  }
+
+  const withTags = await attachTagsToPage(links)
+  const nextCursor: LinksPageCursor | null =
+    links.length < limit
+      ? null
+      : { created_at: links[links.length - 1].created_at, id: links[links.length - 1].id }
+  return { links: withTags, nextCursor }
+}
+
 // ── Queries ──────────────────────────────────────────────────────────────────
 
 export async function getLinks(): Promise<LinkWithTags[]> {

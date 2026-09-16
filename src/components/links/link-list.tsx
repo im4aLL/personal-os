@@ -13,9 +13,11 @@ import { LinkListItem } from "./link-list-item"
 import { AddLinkDialog } from "./add-link-dialog"
 
 export function LinkList() {
-  const links   = useLinksStore(s => s.links)
-  const allTags = useLinksStore(s => s.allTags)
-  const loading = useLinksStore(s => s.loading)
+  const links       = useLinksStore(s => s.links)
+  const allTags     = useLinksStore(s => s.allTags)
+  const loading     = useLinksStore(s => s.loading)
+  const hasMore     = useLinksStore(s => s.hasMore)
+  const loadingMore = useLinksStore(s => s.loadingMore)
   const { loadLinks, refreshLinks, searchLinks, filterByTag } = useLinksStore.getState()
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -23,7 +25,8 @@ export function LinkList() {
   const [search,     setSearch]     = useState("")
   const [debouncedSearch] = useDebounce(search, 300)
 
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollRef   = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   const virtualizer = useVirtualizer({
     count:           links.length,
@@ -32,30 +35,69 @@ export function LinkList() {
     overscan:        5,
   })
 
-  useEffect(() => { loadLinks() }, [loadLinks])
+  // Single first-page load path lives in the search/filter effect below
+  // (it runs on mount with empty search + null tag), so no separate
+  // mount effect here — that would double-fetch on startup.
 
   useEffect(() => {
-    const handler = () => refreshLinks()
+    const handler = () => {
+      void refreshLinks().then(() => {
+        try { virtualizer.scrollToIndex(0) } catch { /* empty list */ }
+      })
+    }
     window.addEventListener("personal-os:sync-complete", handler)
     return () => window.removeEventListener("personal-os:sync-complete", handler)
-  }, [refreshLinks])
+  }, [refreshLinks, virtualizer])
 
-  // Search / filter — scroll back to top when results change
+  // Search / filter — scroll back to top when results change.
+  // This is the single first-page load path (mount + search + tag + all).
   useEffect(() => {
-    virtualizer.scrollToIndex(0)
+    // H2: handleTagClick clears `search` synchronously but debouncedSearch
+    // lags ~300ms. Without this guard the stale non-empty value would hit
+    // the search branch below and clear the just-applied tag.
+    if (search.trim() === "" && debouncedSearch.trim() !== "") return
+    try { virtualizer.scrollToIndex(0) } catch { /* empty list */ }
     if (debouncedSearch.trim()) {
       setActiveTag(null)
-      searchLinks(debouncedSearch.trim())
+      void searchLinks(debouncedSearch.trim())
     } else if (activeTag) {
-      filterByTag(activeTag)
+      void filterByTag(activeTag)
     } else {
-      loadLinks()
+      void loadLinks()
     }
-  }, [debouncedSearch, activeTag, loadLinks, searchLinks, filterByTag, virtualizer])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, activeTag])
+
+  // Infinite scroll — load the next cursor page when the sentinel appears
+  useEffect(() => {
+    const el = sentinelRef.current
+    const root = scrollRef.current
+    if (!el || !root || loading) return
+    const obs = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting) {
+          const s = useLinksStore.getState()
+          if (s.hasMore && !s.loadingMore) void s.loadMore()
+        }
+      },
+      { root, rootMargin: "400px" }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [loading, links.length, hasMore])
 
   function handleTagClick(tag: string) {
+    const next = activeTag === tag ? null : tag
     setSearch("")
-    setActiveTag(prev => prev === tag ? null : tag)
+    setActiveTag(next)
+    // Apply the tag immediately so it works even with text in the box.
+    // The effect above ignores the lagging stale debounce for this render,
+    // and its settled run refetches the same tag page (harmless duplicate).
+    if (next) {
+      void filterByTag(next)
+    } else {
+      void loadLinks()
+    }
   }
 
   return (
@@ -79,7 +121,7 @@ export function LinkList() {
 
       {/* Tag filter pills */}
       {allTags.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap max-h-24 overflow-y-auto">
           {allTags.map(tag => (
             <Badge
               key={tag}
@@ -111,10 +153,10 @@ export function LinkList() {
           <Link2 className="size-10 opacity-20" />
           <div className="text-center space-y-1">
             <p className="text-sm font-medium">
-              {search || activeTag ? "No links match your search" : "No links yet"}
+              {debouncedSearch || activeTag ? "No links match your search" : "No links yet"}
             </p>
             <p className="text-xs opacity-70">
-              {search || activeTag ? "Try a different search or tag" : "Save your first link to get started"}
+              {debouncedSearch || activeTag ? "Try a different search or tag" : "Save your first link to get started"}
             </p>
           </div>
         </div>
@@ -138,6 +180,21 @@ export function LinkList() {
               </div>
             ))}
           </div>
+          {/* Infinite-scroll sentinel + loading indicator */}
+          <div ref={sentinelRef} className="h-px" />
+          {loadingMore && (
+            <div className="space-y-2 py-2">
+              {[1, 2].map(i => (
+                <div key={i} className="flex items-start gap-3 rounded-lg border p-3">
+                  <Skeleton className="size-8 rounded shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -2,7 +2,7 @@ import { useRef, useState } from "react"
 import { Globe, Trash2, ExternalLink } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 
-import { Badge } from "#components/ui/badge"
+import { TagBadge } from "#components/ui/tag-input"
 import { Button } from "#components/ui/button"
 import { cn } from "#lib/utils"
 import { updateLink, deleteLink } from "#lib/links"
@@ -93,14 +93,13 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
         {link.tags.length > 0 && (
           <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
             {link.tags.map(tag => (
-              <Badge
+              <TagBadge
                 key={tag}
-                variant="secondary"
-                className="text-[10px] px-1.5 py-0 h-4 font-normal cursor-pointer hover:bg-secondary/80"
+                className="cursor-pointer hover:bg-secondary/80"
                 onClick={() => onTagClick(tag)}
               >
                 {tag}
-              </Badge>
+              </TagBadge>
             ))}
           </div>
         )}

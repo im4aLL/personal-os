@@ -3,7 +3,10 @@ import {
   getProjects, createProject, reorderProjects,
   getPhasesForProject, createPhase, updatePhase, deletePhase,
   getWorkItemsForProject, createWorkItem, deleteWorkItem, reorderWorkItems,
+  getProjectProgress,
+  type ProjectProgress,
 } from "#lib/projects"
+import type { ProjectProgressStat } from "#lib/project-progress"
 import type {
   Project, ProjectPhase, WorkItemWithPhase,
   CreateProjectInput,
@@ -11,12 +14,17 @@ import type {
   CreateWorkItemInput,
 } from "#lib/types/project"
 
+function toProgressMap(rows: ProjectProgress[]): Record<string, ProjectProgressStat> {
+  return Object.fromEntries(rows.map(r => [r.project_id, { total: r.total, done: r.done }]))
+}
+
 interface ProjectsStore {
   projects:    Project[]
   selectedId:  string | null
   phases:      ProjectPhase[]
   workItems:   WorkItemWithPhase[]
   loading:     boolean
+  progress:    Record<string, ProjectProgressStat>
 
   loadProjects:       () => Promise<void>
   refreshProjects:    () => Promise<void>
@@ -45,12 +53,19 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   phases:     [],
   workItems:  [],
   loading:    true,
+  progress:   {},
 
   loadProjects: async () => {
     set({ loading: true })
     try {
-      const projects = await getProjects()
-      set({ projects, loading: false })
+      const [projects, progress] = await Promise.all([
+        getProjects(),
+        getProjectProgress().catch(err => {
+          console.warn("Failed to load project progress:", err)
+          return [] as ProjectProgress[]
+        }),
+      ])
+      set({ projects, progress: toProgressMap(progress), loading: false })
     } catch (err) {
       console.error("Failed to load projects:", err)
       set({ loading: false })
@@ -59,8 +74,14 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
 
   refreshProjects: async () => {
     try {
-      const projects = await getProjects()
-      set({ projects })
+      const [projects, progress] = await Promise.all([
+        getProjects(),
+        getProjectProgress().catch(err => {
+          console.warn("Failed to load project progress:", err)
+          return [] as ProjectProgress[]
+        }),
+      ])
+      set({ projects, progress: toProgressMap(progress) })
       const { selectedId } = get()
       if (selectedId) {
         const [phases, workItems] = await Promise.all([

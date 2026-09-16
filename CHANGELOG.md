@@ -5,6 +5,27 @@ All notable changes to Personal OS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0]
+
+### Added
+
+- Infinite scroll for Save Links with cursor-based pagination (50 per page) and skeleton placeholders
+- Shared `TagInput` component with keyboard navigation and suggestion dropdown, used by links, notes, and work logs
+- Real project completion on the dashboard: done/total work-item counts with a Done badge, falling back to time-based progress when a project has no items
+- `getProjectProgress` query aggregating done/total work items per project
+
+### Changed
+
+- Links list uses a single first-page load path with generation-guarded store updates to avoid double-fetch and stale results
+- Note, link, and work-log tag editors consolidated onto one shared component with an inline dropdown
+- Note tag saves are serialized per note and flushed on note switch to prevent interleaved writes
+- Project progress stats load alongside projects in the store
+
+### Fixed
+
+- Tag filter applies immediately even with text in the search box; the lagging debounced search no longer clears it
+- Links empty-state copy reacts to the settled search instead of in-flight keystrokes
+
 ## [1.4.0]
 
 ### Added
