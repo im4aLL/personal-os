@@ -8,9 +8,6 @@
   const themeToggle = document.getElementById("theme-toggle");
   const navToggle = document.getElementById("nav-toggle");
   const siteNav = document.getElementById("site-nav");
-  const screenshotImage = document.getElementById("screenshot-image");
-  const screenshotCaption = document.getElementById("screenshot-caption");
-  const screenshotThumbs = document.getElementById("screenshot-thumbs");
   const footerYear = document.getElementById("footer-year");
 
   function getPreferredTheme() {
@@ -132,13 +129,17 @@
     });
   }
 
-  if (screenshotThumbs && screenshotImage && screenshotCaption) {
-    const thumbs = Array.from(screenshotThumbs.querySelectorAll(".screenshots__thumb"));
+  function initScreenshotGallery(thumbsRoot, image, caption) {
+    if (!thumbsRoot || !image || !caption) {
+      return;
+    }
+
+    const thumbs = Array.from(thumbsRoot.querySelectorAll(".screenshots__thumb"));
 
     function selectThumb(thumb) {
       const src = thumb.getAttribute("data-src");
       const alt = thumb.getAttribute("data-alt");
-      const caption = thumb.getAttribute("data-caption");
+      const captionText = thumb.getAttribute("data-caption");
 
       if (!src) {
         return;
@@ -148,16 +149,16 @@
         item.classList.toggle("is-active", item === thumb);
       });
 
-      screenshotImage.classList.add("is-loading");
+      image.classList.add("is-loading");
 
       const swap = function () {
-        screenshotImage.src = src;
-        screenshotImage.alt = alt || "";
-        screenshotCaption.textContent = caption || "";
-        screenshotImage.classList.remove("is-loading");
+        image.src = src;
+        image.alt = alt || "";
+        caption.textContent = captionText || "";
+        image.classList.remove("is-loading");
       };
 
-      if (screenshotImage.getAttribute("src") === src) {
+      if (image.getAttribute("src") === src) {
         swap();
         return;
       }
@@ -175,6 +176,18 @@
       });
     });
   }
+
+  initScreenshotGallery(
+    document.getElementById("screenshot-thumbs"),
+    document.getElementById("screenshot-image"),
+    document.getElementById("screenshot-caption")
+  );
+
+  initScreenshotGallery(
+    document.getElementById("tui-thumbs"),
+    document.getElementById("tui-image"),
+    document.getElementById("tui-caption")
+  );
 
   if (footerYear) {
     footerYear.textContent = String(new Date().getFullYear());

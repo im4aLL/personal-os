@@ -681,6 +681,164 @@ ul {
   object-position: top center;
 }
 
+.terminal {
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-border);
+}
+
+.terminal__frame {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.terminal__image {
+  width: 100%;
+  transition: opacity var(--transition-base);
+}
+
+.terminal__image.is-loading {
+  opacity: 0;
+}
+
+.terminal__caption {
+  margin-top: var(--space-md);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.terminal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+  margin-top: var(--space-3xl);
+}
+
+.terminal__card {
+  padding: var(--space-lg);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.terminal__card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  box-shadow: var(--shadow-md);
+}
+
+.terminal__card-icon {
+  display: inline-flex;
+  margin-bottom: var(--space-md);
+  color: var(--color-primary-strong);
+}
+
+.terminal__card-title {
+  margin-bottom: var(--space-2xs);
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.terminal__card-text {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.terminal__install {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: var(--space-xl);
+  align-items: center;
+  margin-top: var(--space-2xl);
+  padding: var(--space-xl);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.terminal__window {
+  overflow: hidden;
+  background: #0e1016;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.terminal__window-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  padding: var(--space-2xs) var(--space-sm);
+  background: color-mix(in srgb, #ffffff 6%, transparent);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.terminal__window-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.terminal__window-dot--red {
+  background: #ff5f57;
+}
+
+.terminal__window-dot--yellow {
+  background: #febc2e;
+}
+
+.terminal__window-dot--green {
+  background: #28c840;
+}
+
+.terminal__window-title {
+  margin-left: var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #9aa4b8;
+}
+
+.terminal__code {
+  margin: 0;
+  padding: var(--space-md);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.8;
+  /* The terminal window stays dark in both themes, so use fixed light colors. */
+  color: #e9ecf3;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.terminal__prompt {
+  color: #93a0ff;
+  user-select: none;
+}
+
+.terminal__install-text {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.terminal__install-text code {
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-radius: var(--radius-xs);
+}
+
+.terminal__install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
 .localfirst__inner {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
@@ -927,6 +1085,15 @@ ul {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .terminal__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .terminal__install {
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+  }
+
   .localfirst__inner {
     grid-template-columns: 1fr;
     gap: var(--space-xl);
@@ -987,6 +1154,14 @@ ul {
     grid-template-columns: 1fr;
   }
 
+  .terminal__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .terminal__install {
+    padding: var(--space-md);
+  }
+
   .stats__grid {
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-lg) var(--space-md);
@@ -1027,8 +1202,10 @@ ul {
   .feature-card,
   .info-card,
   .tech-card,
+  .terminal__card,
   .screenshots__image,
-  .screenshots__thumb {
+  .screenshots__thumb,
+  .terminal__image {
     transition: none;
   }
 }
