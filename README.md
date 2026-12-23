@@ -6,7 +6,7 @@
 
 **Your personal operating system for tasks, notes, links, work logs, and project timelines - all in one local-first desktop app.**
 
-Website: [personal-os.habibhadi.com](https://personal-os.habibhadi.com/)
+[Website](https://personal-os.habibhadi.com/) · [Download latest release](https://github.com/im4aLL/personal-os/releases/latest)
 
 Built with Tauri v2 · React 19 · TypeScript · Tailwind CSS v4
 
@@ -30,38 +30,6 @@ Data lives locally in SQLite by default, with optional cloud sync via Turso. Ava
 - **Notes** - Markdown editor with live preview and auto-save.
 - **Themes** - light and dark, with system-preference support.
 - **Optional cloud sync** - local-first SQLite with Turso sync when enabled.
-
----
-
-## Screenshots
-
-### Dashboard
-![Dashboard](screenshots/dashboard.png)
-
-### Todo - Kanban board
-![Todo](screenshots/todo.png)
-
-### Project Planner - Gantt chart
-![Project Planner](screenshots/project-planner.png)
-
-### Work Log
-![Work Log](screenshots/work-log.png)
-
-### Notes - Markdown with live preview
-![Notes](screenshots/notes.png)
-
-### Save Links
-![Save Links](screenshots/links.png)
-
----
-
-## Download
-
-Download installers for Linux, Windows, and macOS from the website:
-
-[personal-os.habibhadi.com](https://personal-os.habibhadi.com/)
-
-Or grab the latest release from [GitHub Releases](https://github.com/im4aLL/personal-os/releases).
 
 ---
 
