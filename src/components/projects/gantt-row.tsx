@@ -124,7 +124,7 @@ export function GanttRow({ item, weekCount, currentWeekNum, onEdit, onDelete }: 
       )}
     >
       {/* Task */}
-      <div className="sticky left-0 z-20 flex items-center gap-1.5 border-r bg-background pl-1.5 pr-3"
+      <div className="sticky left-0 z-20 h-full flex items-center gap-1.5 border-r bg-background pl-1.5 pr-3 after:pointer-events-none after:absolute after:inset-0 after:transition-colors group-hover:after:bg-accent/20"
         style={{ gridColumn: 1, gridRow: 1 }}>
         <button
           type="button"
@@ -197,7 +197,7 @@ export function GanttRow({ item, weekCount, currentWeekNum, onEdit, onDelete }: 
       </div>
 
       {/* Person */}
-      <div className="sticky left-[320px] z-20 flex items-center justify-center border-r bg-background px-3"
+      <div className="sticky left-[320px] z-20 h-full flex items-center justify-center border-r bg-background px-3 after:pointer-events-none after:absolute after:inset-0 after:transition-colors group-hover:after:bg-accent/20"
         style={{ gridColumn: 2, gridRow: 1 }}>
         <span className="text-xs text-muted-foreground truncate">{item.person ?? ""}</span>
       </div>

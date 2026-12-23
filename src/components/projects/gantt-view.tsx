@@ -120,11 +120,11 @@ export function GanttView({ project }: GanttViewProps) {
 
             {/* Header row 2 — week numbers */}
             <div className="grid border-b bg-muted/30" style={{ gridTemplateColumns: COLS }}>
-              <div className="sticky left-0 z-40 bg-background border-r px-3 py-1">
-                <div className="bg-muted/30 -mx-3 -my-1 h-full" />
+              <div className="sticky left-0 z-40 bg-background border-r">
+                <div aria-hidden="true" className="absolute inset-0 bg-muted/30 pointer-events-none" />
               </div>
-              <div className="sticky left-[320px] z-40 bg-background border-r px-3 py-1">
-                <div className="bg-muted/30 -mx-3 -my-1 h-full" />
+              <div className="sticky left-[320px] z-40 bg-background border-r">
+                <div aria-hidden="true" className="absolute inset-0 bg-muted/30 pointer-events-none" />
               </div>
               {weekHeaders.map(w => (
                 <div key={w.weekNum}
