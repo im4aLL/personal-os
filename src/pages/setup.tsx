@@ -7,9 +7,9 @@ import { DatabaseZap, HardDrive, Cloud, UserCircle } from "lucide-react"
 
 import { saveTursoConfig, clearTursoConfig, setAppMode } from "#lib/config"
 import { saveProfile, getProfile } from "#lib/profile"
-import { tursoExecute, tursoSelect } from "#lib/turso"
-import { applyRemoteSchema } from "#lib/schema"
-import { syncTodos } from "#lib/sync"
+import { tursoBatch, tursoSelect } from "#lib/turso"
+import { applyRemoteSchemaBatch } from "#lib/schema"
+import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
 import { Button } from "#components/ui/button"
 import {
   Form,
@@ -68,9 +68,10 @@ export default function SetupPage() {
     const url = values.url.replace(/\/$/, "")
     try {
       clearTursoConfig()
+      resetRemoteSchemaCache()
       saveTursoConfig({ url, token: values.token })
       await tursoSelect("SELECT 1")
-      await applyRemoteSchema(tursoExecute)
+      await applyRemoteSchemaBatch(tursoBatch)
       setAppMode("cloud")
       // Pull existing data (profile, todos) from cloud before deciding next step
       await syncTodos()

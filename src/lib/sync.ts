@@ -1,6 +1,7 @@
 import { getDb } from "#lib/db"
-import { tursoExecute, tursoSelect } from "#lib/turso"
-import { applyRemoteSchema } from "#lib/schema"
+import { getAppMode, getTursoConfig } from "#lib/config"
+import { tursoBatch, tursoExecute, tursoSelect } from "#lib/turso"
+import { applyRemoteSchemaBatch } from "#lib/schema"
 import type { Todo } from "#lib/types/todo"
 import type { Note, NoteTag } from "#lib/types/note"
 import type { Link, LinkTag } from "#lib/types/link"
@@ -11,9 +12,79 @@ import { useNotesStore } from "#store/notes"
 import { useLinksStore } from "#store/links"
 import { useWorkLogsStore } from "#store/work-logs"
 import { useProjectsStore } from "#store/projects"
+import type { NoteDbRow } from "./sync.types"
 
-async function ensureRemoteSchema() {
-  await applyRemoteSchema(tursoExecute)
+let schemaReadyKey: string | null = null
+let schemaReadyPromise: Promise<void> | null = null
+let schemaReadyPromiseKey: string | null = null
+
+let activeSync: Promise<void> | null = null
+let syncPending = false
+let syncPendingNonSilent = false
+
+/** Clears the cached remote schema status so the next sync re-applies DDL. */
+export function resetRemoteSchemaCache(): void {
+  schemaReadyKey = null
+  schemaReadyPromise = null
+  schemaReadyPromiseKey = null
+}
+
+/** Ensures the remote Turso schema exists at most once per session and config. */
+async function ensureRemoteSchema(): Promise<void> {
+  const config = getTursoConfig()
+  if (!config) throw new Error("Turso not configured")
+  const key = `${config.url}\0${config.token}`
+
+  if (schemaReadyKey === key) return
+  if (schemaReadyPromise && schemaReadyPromiseKey === key) return schemaReadyPromise
+
+  const promise = applyRemoteSchemaBatch(tursoBatch)
+    .then(() => {
+      if (schemaReadyPromiseKey === key) schemaReadyKey = key
+    })
+    .finally(() => {
+      if (schemaReadyPromise === promise) {
+        schemaReadyPromise = null
+        schemaReadyPromiseKey = null
+      }
+    })
+
+  schemaReadyPromise = promise
+  schemaReadyPromiseKey = key
+  return promise
+}
+
+/** Pushes only the specified note rows to Turso in a single batched LWW upsert. */
+export async function pushDirtyNotes(noteIds: string[]): Promise<void> {
+  if (getAppMode() !== "cloud") return
+  const uniqueIds = Array.from(new Set(noteIds)).filter(Boolean)
+  if (uniqueIds.length === 0) return
+
+  await ensureRemoteSchema()
+
+  const db = await getDb()
+  const placeholders = uniqueIds.map((_, i) => `$${i + 1}`).join(", ")
+  const rows = await db.select<NoteDbRow[]>(
+    `SELECT id, title, content, pinned, created_at, updated_at FROM notes WHERE id IN (${placeholders})`,
+    uniqueIds
+  )
+  if (rows.length === 0) return
+
+  const sql = `INSERT INTO notes (id, title, content, pinned, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      title = excluded.title,
+      content = excluded.content,
+      pinned = excluded.pinned,
+      updated_at = excluded.updated_at
+    WHERE excluded.updated_at > notes.updated_at`
+
+  await tursoBatch(
+    rows.map(row => ({
+      sql,
+      args: [row.id, row.title, row.content, row.pinned, row.created_at, row.updated_at],
+    }))
+  )
 }
 
 type SettingRow = { key: string; value: string; updated_at: string }
@@ -59,7 +130,37 @@ async function syncAppSettings() {
   }
 }
 
+/** Runs a full bidirectional sync with single-flight serialization and coalescing. */
 export async function syncTodos(options: { silent?: boolean } = {}): Promise<void> {
+  if (activeSync) {
+    syncPending = true
+    if (!options.silent) syncPendingNonSilent = true
+    return activeSync
+  }
+
+  const runLoop = async () => {
+    let silent = Boolean(options.silent)
+    try {
+      while (true) {
+        await runFullSync({ silent })
+        if (!syncPending) break
+        syncPending = false
+        silent = !syncPendingNonSilent
+        syncPendingNonSilent = false
+      }
+    } finally {
+      activeSync = null
+      syncPending = false
+      syncPendingNonSilent = false
+    }
+  }
+
+  activeSync = runLoop()
+  return activeSync
+}
+
+/** Executes one full multi-table bidirectional sync cycle. */
+async function runFullSync(options: { silent?: boolean } = {}): Promise<void> {
   await ensureRemoteSchema()
   await syncAppSettings()
 

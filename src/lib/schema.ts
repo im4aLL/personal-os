@@ -1,3 +1,5 @@
+import type { TursoBatchResult, TursoStatement } from "#lib/turso"
+
 // All remote Turso table definitions.
 // Run these on setup so a new user's DB is ready immediately.
 // Each statement uses IF NOT EXISTS so it's safe to run repeatedly.
@@ -127,6 +129,7 @@ export const REMOTE_SCHEMAS = [
 // otherwise one bad/already-applied statement would permanently block every
 // statement listed after it on every future sync.
 // Used by both the setup flow and background sync.
+/** Applies all remote schema statements sequentially via a single-statement executor. */
 export async function applyRemoteSchema(
   exec: (sql: string) => Promise<void>
 ): Promise<void> {
@@ -138,4 +141,21 @@ export async function applyRemoteSchema(
       if (!msg.includes("duplicate column")) console.warn(`applyRemoteSchema failed for: ${sql}`, err)
     }
   }
+}
+
+/** Applies all remote schema statements in a single batched Turso request. */
+export async function applyRemoteSchemaBatch(
+  batch: (stmts: TursoStatement[], options?: { continueOnError?: boolean }) => Promise<TursoBatchResult[]>
+): Promise<void> {
+  const results = await batch(
+    REMOTE_SCHEMAS.map(sql => ({ sql })),
+    { continueOnError: true }
+  )
+  results.forEach((result, i) => {
+    if (result.ok) return
+    const msg = (result.error ?? "").toLowerCase()
+    if (!msg.includes("duplicate column")) {
+      console.warn(`applyRemoteSchemaBatch failed for: ${REMOTE_SCHEMAS[i]}`, result.error)
+    }
+  })
 }

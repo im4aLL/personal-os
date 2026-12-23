@@ -19,7 +19,7 @@ import {
 } from "#components/ui/sidebar"
 import { clearAll, getAppMode } from "#lib/config"
 import { getProfile, gravatarUrl, type UserProfile } from "#lib/profile"
-import { syncTodos } from "#lib/sync"
+import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
 import { exportDb, importDb } from "#lib/db"
 import { cn } from "#lib/utils"
 import { save, open } from "@tauri-apps/plugin-dialog"
@@ -80,6 +80,7 @@ export function NavUser() {
   }
 
   function handleDisconnect() {
+    resetRemoteSchemaCache()
     clearAll()
     navigate("/setup", { replace: true })
   }
