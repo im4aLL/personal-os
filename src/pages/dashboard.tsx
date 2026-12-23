@@ -338,7 +338,7 @@ export default function DashboardPage() {
   ]
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -473,6 +473,46 @@ export default function DashboardPage() {
           </Panel>
 
           <Panel
+            title="In Progress"
+            icon={Clock}
+            count={todosLoading ? undefined : inProgress.length}
+            to="/todo"
+          >
+            {todosLoading ? (
+              <ListSkeleton rows={3} />
+            ) : inProgress.length === 0 ? (
+              <EmptyState
+                icon={Clock}
+                title="Nothing in progress"
+                description="Move a todo to In Progress to keep it front and center."
+              />
+            ) : (
+              <div className="divide-y divide-border/60">
+                {inProgress.slice(0, 6).map(todo => (
+                  <button
+                    key={todo.id}
+                    type="button"
+                    onClick={() => handleOpenTodo(todo)}
+                    className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    <span className="size-2 rounded-full bg-accent-ink shrink-0" />
+                    <span className="flex-1 truncate text-sm text-foreground">{todo.title}</span>
+                    {todo.priority && (
+                      <Badge
+                        variant="outline"
+                        className={cn("h-5 px-1.5 py-0 text-[10px] font-medium capitalize shrink-0", priorityTint[todo.priority])}
+                      >
+                        {todo.priority}
+                      </Badge>
+                    )}
+                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40 opacity-0 transition-opacity group-hover:opacity-100" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel
             title="Active Projects"
             icon={FolderKanban}
             count={projectsLoading ? undefined : projects.length}
@@ -532,48 +572,8 @@ export default function DashboardPage() {
           </Panel>
         </div>
 
-        {/* Right column: In Progress + Recent Activity */}
+        {/* Right column: Recent Activity */}
         <div className="flex flex-col gap-6 lg:col-span-5">
-          <Panel
-            title="In Progress"
-            icon={Clock}
-            count={todosLoading ? undefined : inProgress.length}
-            to="/todo"
-          >
-            {todosLoading ? (
-              <ListSkeleton rows={3} />
-            ) : inProgress.length === 0 ? (
-              <EmptyState
-                icon={Clock}
-                title="Nothing in progress"
-                description="Move a todo to In Progress to keep it front and center."
-              />
-            ) : (
-              <div className="divide-y divide-border/60">
-                {inProgress.slice(0, 6).map(todo => (
-                  <button
-                    key={todo.id}
-                    type="button"
-                    onClick={() => handleOpenTodo(todo)}
-                    className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <span className="size-2 rounded-full bg-accent-ink shrink-0" />
-                    <span className="flex-1 truncate text-sm text-foreground">{todo.title}</span>
-                    {todo.priority && (
-                      <Badge
-                        variant="outline"
-                        className={cn("h-5 px-1.5 py-0 text-[10px] font-medium capitalize shrink-0", priorityTint[todo.priority])}
-                      >
-                        {todo.priority}
-                      </Badge>
-                    )}
-                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40 opacity-0 transition-opacity group-hover:opacity-100" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </Panel>
-
           <Panel title="Recent Activity" icon={Activity}>
             {activityLoading ? (
               <ListSkeleton rows={4} />
