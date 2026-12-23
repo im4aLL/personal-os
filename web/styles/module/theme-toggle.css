@@ -1,0 +1,27 @@
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.theme-toggle:hover {
+  background-color: var(--surface-hover);
+  color: var(--ink-primary);
+}
+
+.theme-toggle:active {
+  background-color: var(--surface-raised-2);
+}
+
+.theme-toggle__icon {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}

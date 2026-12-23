@@ -5,11 +5,18 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { DatabaseZap, HardDrive, Cloud, UserCircle } from "lucide-react"
 
-import { saveTursoConfig, clearTursoConfig, setAppMode } from "#lib/config"
+import {
+  clearAll,
+  clearTursoConfig,
+  getAppMode,
+  getTursoConfig,
+  saveTursoConfig,
+  setAppMode,
+} from "#lib/config"
 import { saveProfile, getProfile } from "#lib/profile"
-import { tursoExecute, tursoSelect } from "#lib/turso"
-import { applyRemoteSchema } from "#lib/schema"
-import { syncTodos } from "#lib/sync"
+import { openSafeUrl } from "#lib/url"
+import { tursoSelect } from "#lib/turso"
+import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
 import { Button } from "#components/ui/button"
 import {
   Form,
@@ -59,18 +66,20 @@ export default function SetupPage() {
   function goToProfile(from: Step) { setPrevStep(from); setStep("profile") }
 
   function handleLocalOnly() {
-    setAppMode("local")
+    setError(null)
     goToProfile("choose")
   }
 
   async function handleCloudSubmit(values: CloudValues) {
     setError(null)
     const url = values.url.replace(/\/$/, "")
+    const previousConfig = getTursoConfig()
+    const previousMode = getAppMode()
     try {
       clearTursoConfig()
+      resetRemoteSchemaCache()
       saveTursoConfig({ url, token: values.token })
       await tursoSelect("SELECT 1")
-      await applyRemoteSchema(tursoExecute)
       setAppMode("cloud")
       // Pull existing data (profile, todos) from cloud before deciding next step
       await syncTodos()
@@ -81,13 +90,32 @@ export default function SetupPage() {
         goToProfile("cloud-form")
       }
     } catch (err) {
+      resetRemoteSchemaCache()
+      if (previousMode) {
+        setAppMode(previousMode)
+      } else {
+        clearAll()
+      }
+      if (previousConfig) {
+        saveTursoConfig(previousConfig)
+      } else {
+        clearTursoConfig()
+      }
       setError(err instanceof Error ? err.message : "Could not connect. Check your URL and token.")
     }
   }
 
   async function handleProfileSubmit(values: ProfileValues) {
-    await saveProfile({ name: values.name, email: values.email })
-    navigate("/dashboard", { replace: true })
+    setError(null)
+    try {
+      if (prevStep !== "cloud-form") {
+        setAppMode("local")
+      }
+      await saveProfile({ name: values.name.trim(), email: values.email.trim() })
+      navigate("/dashboard", { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save profile.")
+    }
   }
 
   const stepTitle: Record<Step, string> = {
@@ -96,14 +124,18 @@ export default function SetupPage() {
     "profile":    "Your profile",
   }
 
+  const isCloudProfile = prevStep === "cloud-form"
+
   const stepSub: Record<Step, string> = {
     "choose":     "Choose how you want to store your data.",
     "cloud-form": "Sync automatically across devices using Turso.",
-    "profile":    "Just your name and email — stored locally, never shared.",
+    "profile":    isCloudProfile
+      ? "Just your name and email — synced with your connected database."
+      : "Just your name and email — stored locally, never shared.",
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-md space-y-8">
 
         {/* Header */}
@@ -122,10 +154,11 @@ export default function SetupPage() {
           <>
             <div className="grid grid-cols-2 gap-4">
               <button
+                type="button"
                 onClick={handleLocalOnly}
                 className={cn(
-                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors",
-                  "hover:bg-muted hover:border-foreground/20"
+                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors cursor-pointer",
+                  "hover:bg-muted hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 )}
               >
                 <HardDrive className="size-8 text-muted-foreground" />
@@ -138,10 +171,11 @@ export default function SetupPage() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setStep("cloud-form")}
                 className={cn(
-                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors",
-                  "hover:bg-muted hover:border-foreground/20"
+                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors cursor-pointer",
+                  "hover:bg-muted hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 )}
               >
                 <Cloud className="size-8 text-muted-foreground" />
@@ -155,10 +189,13 @@ export default function SetupPage() {
             </div>
             <p className="text-center text-xs text-muted-foreground">
               Don't have a Turso account?{" "}
-              <a href="https://app.turso.tech" target="_blank" rel="noreferrer"
-                className="underline underline-offset-4 hover:text-foreground">
-                Create one free →
-              </a>
+              <button
+                type="button"
+                onClick={() => openSafeUrl("https://app.turso.tech").catch(console.error)}
+                className="underline underline-offset-4 hover:text-foreground cursor-pointer"
+              >
+                Create one free -&gt;
+              </button>
             </p>
           </>
         )}
@@ -231,23 +268,28 @@ export default function SetupPage() {
               />
               <p className="text-xs text-muted-foreground">
                 Your email is used to load your{" "}
-                <a href="https://gravatar.com" target="_blank" rel="noreferrer"
-                  className="underline underline-offset-4 hover:text-foreground">
+                <button
+                  type="button"
+                  onClick={() => openSafeUrl("https://gravatar.com").catch(console.error)}
+                  className="underline underline-offset-4 hover:text-foreground cursor-pointer"
+                >
                   Gravatar
-                </a>{" "}
-                avatar. It is stored only on this device.
+                </button>{" "}
+                avatar. {isCloudProfile ? "It is stored in your connected Turso database." : "It is stored only on this device."}
               </p>
+              {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   className="flex-1"
-                  onClick={() => setStep(prevStep)}
+                  onClick={() => { setError(null); setStep(prevStep) }}
+                  disabled={profileForm.formState.isSubmitting}
                 >
                   Back
                 </Button>
-                <Button type="submit" className="flex-1">
-                  Get started
+                <Button type="submit" className="flex-1" disabled={profileForm.formState.isSubmitting}>
+                  {profileForm.formState.isSubmitting ? "Saving..." : "Get started"}
                 </Button>
               </div>
             </form>

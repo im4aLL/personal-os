@@ -1,3 +1,5 @@
+import type { TursoBatchResult, TursoStatement } from "#lib/turso"
+
 // All remote Turso table definitions.
 // Run these on setup so a new user's DB is ready immediately.
 // Each statement uses IF NOT EXISTS so it's safe to run repeatedly.
@@ -92,7 +94,8 @@ export const REMOTE_SCHEMAS = [
     name       TEXT NOT NULL,
     color      TEXT NOT NULL,
     position   INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    updated_at TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_project_phases_project ON project_phases (project_id, position)`,
   `CREATE TABLE IF NOT EXISTS work_items (
@@ -113,12 +116,21 @@ export const REMOTE_SCHEMAS = [
     CONSTRAINT chk_status CHECK (status IN ('pending','in_progress','done'))
   )`,
   `CREATE INDEX IF NOT EXISTS idx_work_items_project ON work_items (project_id, position)`,
+  `CREATE TABLE IF NOT EXISTS sync_tombstones (
+    table_name TEXT NOT NULL,
+    row_id     TEXT NOT NULL,
+    deleted_at TEXT NOT NULL,
+    PRIMARY KEY (table_name, row_id)
+  )`,
   // Additive migration for existing remote tables — ensureRemoteSchema ignores
   // the "duplicate column" error when the column already exists.
   `ALTER TABLE work_items ADD COLUMN jira_ticket TEXT`,
   `ALTER TABLE todos ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE projects ADD COLUMN position INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE project_phases ADD COLUMN updated_at TEXT`,
+  `UPDATE project_phases SET updated_at = created_at WHERE updated_at IS NULL`,
+  `UPDATE work_items SET phase_id = NULL WHERE phase_id IS NOT NULL AND phase_id NOT IN (SELECT id FROM project_phases)`,
 ]
 
 // Applies every remote schema statement. Each statement is independent, so a
@@ -127,6 +139,7 @@ export const REMOTE_SCHEMAS = [
 // otherwise one bad/already-applied statement would permanently block every
 // statement listed after it on every future sync.
 // Used by both the setup flow and background sync.
+/** Applies all remote schema statements sequentially via a single-statement executor. */
 export async function applyRemoteSchema(
   exec: (sql: string) => Promise<void>
 ): Promise<void> {
@@ -138,4 +151,21 @@ export async function applyRemoteSchema(
       if (!msg.includes("duplicate column")) console.warn(`applyRemoteSchema failed for: ${sql}`, err)
     }
   }
+}
+
+/** Applies all remote schema statements in a single batched Turso request. */
+export async function applyRemoteSchemaBatch(
+  batch: (stmts: TursoStatement[], options?: { continueOnError?: boolean }) => Promise<TursoBatchResult[]>
+): Promise<void> {
+  const results = await batch(
+    REMOTE_SCHEMAS.map(sql => ({ sql })),
+    { continueOnError: true }
+  )
+  results.forEach((result, i) => {
+    if (result.ok) return
+    const msg = (result.error ?? "").toLowerCase()
+    if (!msg.includes("duplicate column")) {
+      console.warn(`applyRemoteSchemaBatch failed for: ${REMOTE_SCHEMAS[i]}`, result.error)
+    }
+  })
 }

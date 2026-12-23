@@ -1,3 +1,4 @@
+import { diffCalendarDays, toLocalISODate } from "#lib/date-utils"
 import type { WorkLogWithTags } from "#lib/types/work-log"
 
 export interface WeekGroup {
@@ -6,47 +7,51 @@ export interface WeekGroup {
   logs:    WorkLogWithTags[]
 }
 
-// Returns the ISO week key "YYYY-Www" for a given YYYY-MM-DD string.
-// Week starts on Monday (ISO 8601).
+/** Returns the ISO week key "YYYY-Www" for a YYYY-MM-DD date string. */
 function getWeekKey(dateStr: string): string {
   const [y, m, d] = dateStr.split("-").map(Number)
-  const date = new Date(y, m - 1, d)
+  const date = new Date(Date.UTC(y, m - 1, d))
 
   // ISO week: Thursday of the week determines the year
-  const day       = date.getDay() === 0 ? 7 : date.getDay()  // Mon=1 … Sun=7
-  const thursday  = new Date(date)
-  thursday.setDate(date.getDate() + (4 - day))
+  const day = date.getUTCDay() === 0 ? 7 : date.getUTCDay()
+  const thursday = new Date(date)
+  thursday.setUTCDate(date.getUTCDate() + (4 - day))
 
-  const yearStart = new Date(thursday.getFullYear(), 0, 1)
-  const weekNum   = Math.ceil(((thursday.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
+  const thursdayStr = `${thursday.getUTCFullYear()}-${String(thursday.getUTCMonth() + 1).padStart(2, "0")}-${String(thursday.getUTCDate()).padStart(2, "0")}`
+  const yearStartStr = `${thursday.getUTCFullYear()}-01-01`
+  const weekNum = Math.ceil((diffCalendarDays(yearStartStr, thursdayStr) + 1) / 7)
 
-  return `${thursday.getFullYear()}-W${String(weekNum).padStart(2, "0")}`
+  return `${thursday.getUTCFullYear()}-W${String(weekNum).padStart(2, "0")}`
 }
 
-// Returns the Monday of the week containing dateStr.
+/** Returns the local Monday Date of the week containing dateStr. */
 function getMondayOf(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number)
   const date = new Date(y, m - 1, d)
-  const day  = date.getDay() === 0 ? 6 : date.getDay() - 1  // Mon=0 … Sun=6
+  const day  = date.getDay() === 0 ? 6 : date.getDay() - 1
   const mon  = new Date(date)
   mon.setDate(date.getDate() - day)
   return mon
 }
 
+/** Returns a human-readable week label for a YYYY-MM-DD date string. */
 function getWeekLabel(dateStr: string): string {
-  const thisWeekKey = getWeekKey(new Date().toISOString().split("T")[0])
+  const thisWeekKey = getWeekKey(toLocalISODate())
   const weekKey     = getWeekKey(dateStr)
 
-  if (weekKey === thisWeekKey) return "This week"
+  if (weekKey === thisWeekKey) {
+    return "This week"
+  }
 
-  // Last week
   const lastMonday = new Date()
   const todayDay   = lastMonday.getDay() === 0 ? 6 : lastMonday.getDay() - 1
   lastMonday.setDate(lastMonday.getDate() - todayDay - 7)
-  const lastWeekKey = getWeekKey(lastMonday.toISOString().split("T")[0])
-  if (weekKey === lastWeekKey) return "Last week"
+  const lastWeekKey = getWeekKey(toLocalISODate(lastMonday))
 
-  // Older: "Week of Jul 7"
+  if (weekKey === lastWeekKey) {
+    return "Last week"
+  }
+
   const monday    = getMondayOf(dateStr)
   const thisYear  = new Date().getFullYear()
   const formatted = monday.toLocaleDateString(undefined, {

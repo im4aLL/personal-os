@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "#components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import { cn } from "#lib/utils"
 import type { Todo, TodoStatus } from "#lib/types/todo"
 import { TodoCard } from "./todo-card"
@@ -23,6 +24,9 @@ interface KanbanColumnProps {
   status: TodoStatus
   todos: Todo[]
   isDropTarget?: boolean
+  dragDisabled?: boolean
+  isSearching?: boolean
+  hideCompletedActions?: boolean
   onAdd: () => void
   onEdit: (todo: Todo) => void
   onDelete: (id: string) => void
@@ -31,14 +35,14 @@ interface KanbanColumnProps {
   onClearCompleted?: () => void
 }
 
-export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDelete, onAddWorkLog, onArchiveCompleted, onClearCompleted }: KanbanColumnProps) {
+export function KanbanColumn({ status, todos, isDropTarget, dragDisabled, isSearching, hideCompletedActions, onAdd, onEdit, onDelete, onAddWorkLog, onArchiveCompleted, onClearCompleted }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   const highlighted = isOver || isDropTarget
   const { label, dot } = columnConfig[status]
-  const showCompletedActions = status === "completed" && todos.length > 0
+  const showCompletedActions = status === "completed" && todos.length > 0 && !hideCompletedActions
 
   return (
-    <div className="flex flex-col flex-1 min-w-0 min-h-0">
+    <div className="flex flex-col flex-1 min-w-[260px] min-h-0">
       {/* Column header */}
       <div className="flex items-center gap-2 mb-2 px-2">
         <span className={cn("size-2 rounded-full", dot)} />
@@ -46,15 +50,21 @@ export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDel
         <span className="text-xs text-muted-foreground tabular-nums">{todos.length}</span>
         {showCompletedActions && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="ml-auto text-muted-foreground hover:text-foreground"
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Completed actions"
+                    className="ml-auto text-muted-foreground hover:text-foreground"
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Completed actions</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem onClick={onArchiveCompleted}>
                 <Archive className="size-4" />
@@ -67,14 +77,20 @@ export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDel
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onAdd}
-          className={cn("text-muted-foreground hover:text-foreground", !showCompletedActions && "ml-auto")}
-        >
-          <Plus className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Add todo to ${label}`}
+              onClick={onAdd}
+              className={cn("text-muted-foreground hover:text-foreground", !showCompletedActions && "ml-auto")}
+            >
+              <Plus className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Add to {label}</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Droppable area — outer div scrolls, inner div lays out cards */}
@@ -89,7 +105,9 @@ export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDel
         <SortableContext items={todos.map(t => t.id)} strategy={verticalListSortingStrategy}>
           {todos.length === 0 ? (
             <div className="h-full min-h-28 flex items-center justify-center rounded-lg border border-dashed border-border/60 m-1">
-              <p className="text-xs text-muted-foreground/70">Drop items here</p>
+              <p className="text-xs text-muted-foreground/70">
+                {isSearching ? "No matching todos" : "Drop items here"}
+              </p>
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -97,6 +115,7 @@ export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDel
                 <TodoCard
                   key={todo.id}
                   todo={todo}
+                  dragDisabled={dragDisabled}
                   onEdit={onEdit}
                   onDelete={onDelete}
                   onAddWorkLog={onAddWorkLog}

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Settings, Pencil, Plus, SeparatorHorizontal } from "lucide-react"
 import { Button } from "#components/ui/button"
 import { Separator } from "#components/ui/separator"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import { ProjectDialog } from "./project-dialog"
 import { PhaseManagerDialog } from "./phase-manager-dialog"
 import { WorkItemDialog } from "./work-item-dialog"
@@ -20,8 +21,19 @@ export function ProjectHeader({ project }: ProjectHeaderProps) {
   const [editOpen,    setEditOpen]    = useState(false)
   const [phaseOpen,   setPhaseOpen]   = useState(false)
   const [addItemOpen, setAddItemOpen] = useState(false)
+  const [addingSeparator, setAddingSeparator] = useState(false)
 
   const dateRange = getProjectDateRange(project.start_date, project.week_count)
+
+  async function handleAddSeparator() {
+    if (addingSeparator) return
+    setAddingSeparator(true)
+    try {
+      await addSeparator()
+    } finally {
+      setAddingSeparator(false)
+    }
+  }
 
   return (
     <>
@@ -47,7 +59,7 @@ export function ProjectHeader({ project }: ProjectHeaderProps) {
             <Plus className="size-3.5" />
             Add item
           </Button>
-          <Button variant="ghost" size="sm" onClick={addSeparator}>
+          <Button variant="ghost" size="sm" disabled={addingSeparator} onClick={() => void handleAddSeparator()}>
             <SeparatorHorizontal className="size-3.5" />
             Separator
           </Button>
@@ -55,9 +67,14 @@ export function ProjectHeader({ project }: ProjectHeaderProps) {
             <Settings className="size-3.5" />
             Phases
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="size-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Edit project" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Edit project</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 

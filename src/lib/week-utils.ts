@@ -1,21 +1,26 @@
+import { diffCalendarDays, toLocalISODate } from "#lib/date-utils"
+
 export interface WeekHeader {
   weekNum:   number
   date:      string
   isCurrent: boolean
 }
 
+/** Returns the 1-based current week number for a project, or null if outside its range. */
 export function getCurrentWeek(startDate: string, weekCount: number): number | null {
-  const start = new Date(startDate + "T00:00:00")
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const week  = Math.floor((today.getTime() - start.getTime()) / 604_800_000) + 1
+  const daysElapsed = diffCalendarDays(startDate, toLocalISODate())
+  const week = Math.floor(daysElapsed / 7) + 1
   return (week >= 1 && week <= weekCount) ? week : null
 }
 
+/** Returns the elapsed time percentage (0-100) across a project's scheduled weeks. */
 export function getProjectTimeProgress(startDate: string, weekCount: number): number {
-  if (weekCount <= 0) return 0
-  const start = new Date(startDate + "T00:00:00")
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const week  = Math.floor((today.getTime() - start.getTime()) / 604_800_000) + 1
+  if (weekCount <= 0) {
+    return 0
+  }
+
+  const daysElapsed = diffCalendarDays(startDate, toLocalISODate())
+  const week = Math.floor(daysElapsed / 7) + 1
   return Math.max(0, Math.min(100, Math.round((week / weekCount) * 100)))
 }
 

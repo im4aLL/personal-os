@@ -37,13 +37,18 @@ const router = createHashRouter([
     loader: requireConfig,
     children: [
       { index: true,        element: <Navigate to="/dashboard" replace /> },
-      { path: "dashboard",  element: <DashboardPage />,  loader: requireConfig },
-      { path: "links",      element: <LinksPage />,      loader: requireConfig },
-      { path: "todo",       element: <TodoPage />,       loader: requireConfig },
-      { path: "projects",   element: <ProjectsPage />,   loader: requireConfig },
-      { path: "work-log",   element: <WorkLogPage />,    loader: requireConfig },
-      { path: "notes",      element: <NotesPage />,      loader: requireConfig },
+      { path: "dashboard",  element: <DashboardPage /> },
+      { path: "links",      element: <LinksPage /> },
+      { path: "todo",       element: <TodoPage /> },
+      { path: "projects",   element: <ProjectsPage /> },
+      { path: "work-log",   element: <WorkLogPage /> },
+      { path: "notes",      element: <NotesPage /> },
+      { path: "*",          element: <Navigate to="/dashboard" replace /> },
     ],
+  },
+  {
+    path: "*",
+    element: <Navigate to="/dashboard" replace />,
   },
 ])
 

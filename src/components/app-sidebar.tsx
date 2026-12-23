@@ -1,8 +1,7 @@
-import { NavLink } from "react-router"
+import { NavLink, useLocation } from "react-router"
 import { Home, Link, ListTodo, FolderKanban, ClipboardList, NotebookPen } from "lucide-react"
 
-import logoLight from "#assets/logo-light.svg"
-import logoDark from "#assets/logo-dark.svg"
+import { AppLogo } from "#components/app-logo"
 import { NavUser } from "#components/nav-user"
 import {
   Sidebar,
@@ -27,22 +26,23 @@ const items = [
 ]
 
 export function AppSidebar() {
+  const { pathname } = useLocation()
+
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <a href="#">
-                <div className="border-border bg-sidebar-accent flex aspect-square size-8 items-center justify-center rounded-lg border">
-                  <img src={logoLight} alt="Personal OS" className="size-5 dark:hidden" />
-                  <img src={logoDark} alt="Personal OS" className="hidden size-5 dark:block" />
+            <SidebarMenuButton size="lg" asChild tooltip="Personal OS">
+              <NavLink to="/dashboard">
+                <div className="border-border bg-sidebar-accent flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg border">
+                  <AppLogo className="size-5 text-sidebar-foreground" />
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-semibold">Personal OS</span>
-                  <span className="text-xs text-muted-foreground">v1.5.0</span>
+                  <span className="text-xs text-muted-foreground">v1.6.0</span>
                 </div>
-              </a>
+              </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -53,14 +53,16 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <NavLink to={item.to}>
-                    {({ isActive }) => (
-                      <SidebarMenuButton isActive={isActive}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </SidebarMenuButton>
-                    )}
-                  </NavLink>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.to}
+                    tooltip={item.title}
+                  >
+                    <NavLink to={item.to}>
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

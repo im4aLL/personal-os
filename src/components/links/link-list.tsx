@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import { Search, Plus, Link2 } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Search, Plus, Link2, X } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { useVirtualizer } from "@tanstack/react-virtual"
 
@@ -8,6 +8,7 @@ import { Input } from "#components/ui/input"
 import { Badge } from "#components/ui/badge"
 import { Skeleton } from "#components/ui/skeleton"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 import { useLinksStore } from "#store/links"
 import { LinkListItem } from "./link-list-item"
 import { AddLinkDialog } from "./add-link-dialog"
@@ -18,15 +19,29 @@ export function LinkList() {
   const loading     = useLinksStore(s => s.loading)
   const hasMore     = useLinksStore(s => s.hasMore)
   const loadingMore = useLinksStore(s => s.loadingMore)
-  const { loadLinks, refreshLinks, searchLinks, filterByTag } = useLinksStore.getState()
+  const { loadLinks, searchLinks, filterByTag } = useLinksStore.getState()
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [activeTag,  setActiveTag]  = useState<string | null>(null)
   const [search,     setSearch]     = useState("")
   const [debouncedSearch] = useDebounce(search, 300)
 
-  const scrollRef   = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const scrollRef      = useRef<HTMLDivElement>(null)
+  const sentinelRef    = useRef<HTMLDivElement>(null)
+
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
+  }, [])
+
+  const openAddDialog = useCallback(() => {
+    setDialogOpen(true)
+  }, [])
+
+  useKeyboardShortcuts({
+    onSearch: focusSearch,
+    onNew: openAddDialog,
+  })
 
   const virtualizer = useVirtualizer({
     count:           links.length,
@@ -39,34 +54,24 @@ export function LinkList() {
   // (it runs on mount with empty search + null tag), so no separate
   // mount effect here — that would double-fetch on startup.
 
-  useEffect(() => {
-    const handler = () => {
-      void refreshLinks().then(() => {
-        try { virtualizer.scrollToIndex(0) } catch { /* empty list */ }
-      })
-    }
-    window.addEventListener("personal-os:sync-complete", handler)
-    return () => window.removeEventListener("personal-os:sync-complete", handler)
-  }, [refreshLinks, virtualizer])
+  // Derive effective search so clearing search (e.g. clicking a tag) takes effect
+  // immediately without waiting for the 300ms debounce and without double-fetching.
+  const effectiveSearch = search.trim() === "" ? "" : debouncedSearch.trim()
 
   // Search / filter — scroll back to top when results change.
   // This is the single first-page load path (mount + search + tag + all).
   useEffect(() => {
-    // H2: handleTagClick clears `search` synchronously but debouncedSearch
-    // lags ~300ms. Without this guard the stale non-empty value would hit
-    // the search branch below and clear the just-applied tag.
-    if (search.trim() === "" && debouncedSearch.trim() !== "") return
     try { virtualizer.scrollToIndex(0) } catch { /* empty list */ }
-    if (debouncedSearch.trim()) {
+    if (effectiveSearch) {
       setActiveTag(null)
-      void searchLinks(debouncedSearch.trim())
+      void searchLinks(effectiveSearch)
     } else if (activeTag) {
       void filterByTag(activeTag)
     } else {
       void loadLinks()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, activeTag])
+  }, [effectiveSearch, activeTag])
 
   // Infinite scroll — load the next cursor page when the sentinel appears
   useEffect(() => {
@@ -90,14 +95,6 @@ export function LinkList() {
     const next = activeTag === tag ? null : tag
     setSearch("")
     setActiveTag(next)
-    // Apply the tag immediately so it works even with text in the box.
-    // The effect above ignores the lagging stale debounce for this render,
-    // and its settled run refetches the same tag page (harmless duplicate).
-    if (next) {
-      void filterByTag(next)
-    } else {
-      void loadLinks()
-    }
   }
 
   return (
@@ -107,11 +104,22 @@ export function LinkList() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
-            className="pl-8 h-9 text-sm"
+            ref={searchInputRef}
+            className={cn("pl-8 h-9 text-sm", search && "pr-8")}
             placeholder="Search links…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
         <Button className="ml-auto" onClick={() => setDialogOpen(true)}>
           <Plus className="size-4" />
@@ -125,11 +133,17 @@ export function LinkList() {
           {allTags.map(tag => (
             <Badge
               key={tag}
+              asChild
               variant={activeTag === tag ? "default" : "outline"}
               className="cursor-pointer text-xs font-normal"
-              onClick={() => handleTagClick(tag)}
             >
-              {tag}
+              <button
+                type="button"
+                aria-pressed={activeTag === tag}
+                onClick={() => handleTagClick(tag)}
+              >
+                {tag}
+              </button>
             </Badge>
           ))}
         </div>

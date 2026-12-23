@@ -1,7 +1,9 @@
 import { getDb } from "#lib/db"
 import { syncTodos } from "#lib/sync"
-import { tursoExecute } from "#lib/turso"
+import { safeTursoBatch, safeTursoExecute } from "#lib/turso"
+import { buildRemoteTombstoneStmts, recordLocalTombstones } from "#lib/tombstones"
 import { getAppMode } from "#lib/config"
+import { isHttpUrl } from "#lib/url"
 import { randomUUID } from "#lib/uuid"
 import type { Link, LinkTag, LinkWithTags, CreateLinkInput, UpdateLinkInput } from "#lib/types/link"
 
@@ -194,9 +196,20 @@ export async function getAllUsedTags(): Promise<string[]> {
   return rows.map(r => r.name)
 }
 
+/** Returns the total number of saved links across all pages. */
+export async function getLinksCount(): Promise<number> {
+  const db = await getDb()
+  const [{ count }] = await db.select<{ count: number }[]>("SELECT COUNT(*) AS count FROM links")
+  return count
+}
+
 // ── Mutations ────────────────────────────────────────────────────────────────
 
 export async function createLink(input: CreateLinkInput): Promise<LinkWithTags> {
+  if (!isHttpUrl(input.url)) {
+    throw new Error("Only http:// and https:// URLs are supported")
+  }
+
   const db  = await getDb()
   const id  = randomUUID()
   const now = new Date().toISOString()
@@ -223,50 +236,63 @@ export async function createLink(input: CreateLinkInput): Promise<LinkWithTags> 
     )
   }
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute(
-      "INSERT OR IGNORE INTO links (id,url,title,favicon_url,created_at,updated_at) VALUES (?,?,?,?,?,?)",
-      [link.id, link.url, link.title, link.favicon_url, link.created_at, link.updated_at]
-    )
-    for (const { id: tagId, name } of rows) {
-      await tursoExecute(
-        "INSERT OR IGNORE INTO link_tags (id,link_id,name,created_at) VALUES (?,?,?,?)",
-        [tagId, link.id, name, now]
-      )
-    }
-  }
+  await safeTursoBatch([
+    {
+      sql: "INSERT OR IGNORE INTO links (id,url,title,favicon_url,created_at,updated_at) VALUES (?,?,?,?,?,?)",
+      args: [link.id, link.url, link.title, link.favicon_url, link.created_at, link.updated_at],
+    },
+    ...rows.map(({ id: tagId, name }) => ({
+      sql: "INSERT OR IGNORE INTO link_tags (id,link_id,name,created_at) VALUES (?,?,?,?)",
+      args: [tagId, link.id, name, now],
+    })),
+  ])
 
   backgroundSync()
   return { ...link, tags: input.tags }
 }
 
 export async function updateLink(id: string, input: UpdateLinkInput): Promise<void> {
+  const title = input.title?.trim()
+  if (!title) {
+    return
+  }
+
   const db         = await getDb()
   const updated_at = new Date().toISOString()
 
   await db.execute(
     "UPDATE links SET title=$1, updated_at=$2 WHERE id=$3",
-    [input.title ?? null, updated_at, id]
+    [title, updated_at, id]
   )
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute(
-      "UPDATE links SET title=?, updated_at=? WHERE id=?",
-      [input.title ?? null, updated_at, id]
-    )
-  }
+  await safeTursoExecute(
+    "UPDATE links SET title=?, updated_at=? WHERE id=?",
+    [title, updated_at, id]
+  )
 
   backgroundSync()
 }
 
 export async function deleteLink(id: string): Promise<void> {
   const db = await getDb()
+  const deletedAt = new Date().toISOString()
+  const tagRows = await db.select<{ id: string }[]>(
+    "SELECT id FROM link_tags WHERE link_id = $1",
+    [id]
+  )
+  const tagIds = tagRows.map(t => t.id)
+
+  await recordLocalTombstones("links", [id], deletedAt)
+  await recordLocalTombstones("link_tags", tagIds, deletedAt)
+  await db.execute("DELETE FROM link_tags WHERE link_id = $1", [id])
   await db.execute("DELETE FROM links WHERE id = $1", [id])
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM links WHERE id = ?", [id])
-    await tursoExecute("DELETE FROM link_tags WHERE link_id = ?", [id])
-  }
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("links", [id], deletedAt),
+    ...buildRemoteTombstoneStmts("link_tags", tagIds, deletedAt),
+    { sql: "DELETE FROM link_tags WHERE link_id = ?", args: [id] },
+    { sql: "DELETE FROM links WHERE id = ?", args: [id] },
+  ])
 
   backgroundSync()
 }
@@ -274,23 +300,52 @@ export async function deleteLink(id: string): Promise<void> {
 export async function setTagsForLink(linkId: string, tags: string[]): Promise<void> {
   const db  = await getDb()
   const now = new Date().toISOString()
-  const rows = tags.map(name => ({ id: randomUUID(), name }))
 
-  await db.execute("DELETE FROM link_tags WHERE link_id = $1", [linkId])
-  for (const { id, name } of rows) {
+  const existing = await db.select<LinkTag[]>(
+    "SELECT id, link_id, name, created_at FROM link_tags WHERE link_id = $1",
+    [linkId]
+  )
+  const desiredNames = new Set(tags)
+  const keptNames = new Set<string>()
+  const removedIds: string[] = []
+
+  for (const row of existing) {
+    if (desiredNames.has(row.name) && !keptNames.has(row.name)) {
+      keptNames.add(row.name)
+    } else {
+      removedIds.push(row.id)
+    }
+  }
+
+  const addedRows: { id: string; name: string }[] = []
+  const seenAdded = new Set<string>()
+  for (const name of tags) {
+    if (!keptNames.has(name) && !seenAdded.has(name)) {
+      seenAdded.add(name)
+      addedRows.push({ id: randomUUID(), name })
+    }
+  }
+
+  if (removedIds.length === 0 && addedRows.length === 0) return
+
+  await recordLocalTombstones("link_tags", removedIds, now)
+  for (const id of removedIds) {
+    await db.execute("DELETE FROM link_tags WHERE id = $1", [id])
+  }
+  for (const { id, name } of addedRows) {
     await db.execute(
       "INSERT INTO link_tags (id, link_id, name, created_at) VALUES ($1,$2,$3,$4)",
       [id, linkId, name, now]
     )
   }
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM link_tags WHERE link_id = ?", [linkId])
-    for (const { id, name } of rows) {
-      await tursoExecute(
-        "INSERT OR IGNORE INTO link_tags (id,link_id,name,created_at) VALUES (?,?,?,?)",
-        [id, linkId, name, now]
-      )
-    }
-  }
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("link_tags", removedIds, now),
+    ...removedIds.map(id => ({ sql: "DELETE FROM link_tags WHERE id = ?", args: [id] })),
+    ...addedRows.map(({ id, name }) => ({
+      sql: "INSERT OR IGNORE INTO link_tags (id,link_id,name,created_at) VALUES (?,?,?,?)",
+      args: [id, linkId, name, now],
+    })),
+  ])
+  backgroundSync()
 }

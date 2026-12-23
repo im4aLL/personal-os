@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { toast } from "sonner"
 
 import { Button } from "#components/ui/button"
 import {
@@ -46,21 +47,32 @@ export function ProfileDialog({ open, onOpenChange, onSaved }: ProfileDialogProp
   })
 
   useEffect(() => {
-    if (open) {
-      Promise.all([getProfile(), getPdfFooterTemplate()]).then(([p, pdfFooter]) => {
+    if (!open) return
+    let cancelled = false
+    Promise.all([getProfile(), getPdfFooterTemplate()])
+      .then(([p, pdfFooter]) => {
+        if (cancelled) return
         form.reset({ name: p?.name ?? "", email: p?.email ?? "", pdfFooter })
       })
+      .catch(err => {
+        console.error("Failed to load profile settings:", err)
+      })
+    return () => {
+      cancelled = true
     }
   }, [open, form])
 
   async function handleSubmit(values: Values) {
-    const profile: UserProfile = { name: values.name, email: values.email }
-    await Promise.all([
-      saveProfile(profile),
-      setPdfFooterTemplate(values.pdfFooter),
-    ])
-    onSaved(profile)
-    onOpenChange(false)
+    const profile: UserProfile = { name: values.name.trim(), email: values.email.trim() }
+    try {
+      await setPdfFooterTemplate(values.pdfFooter, { sync: false })
+      await saveProfile(profile)
+      onSaved(profile)
+      onOpenChange(false)
+    } catch (err) {
+      console.error("Failed to save profile:", err)
+      toast.error(err instanceof Error ? err.message : "Failed to save profile")
+    }
   }
 
   return (
@@ -124,10 +136,12 @@ export function ProfileDialog({ open, onOpenChange, onSaved }: ProfileDialogProp
             />
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={form.formState.isSubmitting}>
                 Cancel
               </Button>
-              <Button type="submit">Save</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? "Saving..." : "Save"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

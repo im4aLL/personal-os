@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react"
-import { Search, Plus, Eye, EyeOff } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Search, Plus, Eye, EyeOff, X } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { Button } from "#components/ui/button"
 import { Input } from "#components/ui/input"
 import { Skeleton } from "#components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import { NoteListItem } from "./note-list-item"
 import { useNotesStore } from "#store/notes"
 import { noteDisplayTitle } from "#lib/types/note"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 
 const PRIVACY_MODE_KEY = "personal-os-notes-privacy-mode"
 
@@ -35,11 +37,25 @@ export function NoteList() {
   const loading    = useNotesStore(s => s.loading)
   const { loadNotes, selectNote, createNote, searchNotes } = useNotesStore.getState()
 
-  const [search]           = useState("")
-  const [debouncedSearch]  = useDebounce(search, 300)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const [search, setSearch] = useState("")
+  const [debouncedSearch]   = useDebounce(search, 300)
   const [privacyMode, setPrivacyMode] = useState(
     () => localStorage.getItem(PRIVACY_MODE_KEY) === "true"
   )
+
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
+  }, [])
+
+  const handleCreateNote = useCallback(() => {
+    void createNote()
+  }, [createNote])
+
+  useKeyboardShortcuts({
+    onSearch: focusSearch,
+    onNew: handleCreateNote,
+  })
 
   function togglePrivacyMode() {
     const next = !privacyMode
@@ -47,15 +63,16 @@ export function NoteList() {
     setPrivacyMode(next)
   }
 
-  useEffect(() => { loadNotes() }, [loadNotes])
-
   useEffect(() => {
-    if (debouncedSearch.trim()) {
-      searchNotes(debouncedSearch.trim())
-    } else if (debouncedSearch === "") {
+    const trimmed = debouncedSearch.trim()
+    if (trimmed) {
+      searchNotes(trimmed)
+    } else {
       loadNotes()
     }
   }, [debouncedSearch, loadNotes, searchNotes])
+
+  const privacyLabel = privacyMode ? "Show note titles" : "Hide note titles"
 
   return (
     <div className={cn("flex flex-col shrink-0 border-r w-[280px]")}>
@@ -63,30 +80,51 @@ export function NoteList() {
       <div className="flex items-center justify-between px-4 py-3 border-b">
         <span className="text-sm font-semibold">Notes</span>
         <div className="flex items-center">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={togglePrivacyMode}
-            title={privacyMode ? "Show note titles" : "Hide note titles"}
-          >
-            {privacyMode ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </Button>
-          <Button variant="ghost" size="icon-sm" onClick={createNote}>
-            <Plus className="size-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={togglePrivacyMode}
+                aria-label={privacyLabel}
+              >
+                {privacyMode ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{privacyLabel}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" onClick={createNote} aria-label="New note">
+                <Plus className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>New note</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
-      {/* Search — rendered but wired up via controlled input */}
+      {/* Search */}
       <div className="px-3 py-2 border-b">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
-            className="pl-8 h-8 text-sm"
-            placeholder="Search notes…"
-            defaultValue={search}
-            onChange={e => useNotesStore.getState().searchNotes(e.target.value.trim())}
+            ref={searchInputRef}
+            className={cn("pl-8 h-8 text-sm", search && "pr-8")}
+            placeholder="Search notes..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
           />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -103,7 +141,7 @@ export function NoteList() {
           </div>
         ) : notes.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center pt-6">
-            {debouncedSearch ? "No notes match your search" : "No notes yet"}
+            {debouncedSearch.trim() ? "No notes match your search" : "No notes yet"}
           </p>
         ) : (
           notes.map(note => (

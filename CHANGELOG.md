@@ -5,6 +5,27 @@ All notable changes to Personal OS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0]
+
+### Added
+
+- Multi-theme support with 10 curated palettes (Default light/dark plus Merino Dark, Cobalt Foundry, Misty Forest, Charcoal Atelier, Velvet Dusk, Petrol Lagoon, Ember Hollow, Nocturne Rose, and Static Noir)
+- Deletion tombstones (`sync_tombstones`) and `project_phases.updated_at` migration for reliable cross-device deletion sync
+- Redesigned fluid Dashboard layout prioritizing In Progress tasks alongside Active Projects, recent work logs, notes, and saved links
+
+### Changed
+
+- New and updated todos automatically move to the top of their column
+- Notes autosave is debounced with throttled remote Turso sync to prevent redundant HTTP writes while typing
+- Polished destructive action contrast, compact header spacing, links action buttons, and overall UI/UX consistency and accessibility
+- Hardened URL validation, link metadata fetching (SSRF protection), and note export path validation
+
+### Fixed
+
+- Work logs stuck in loading state when `applyFilter` or `refreshWorkLogs` preempted an in-flight `loadWorkLogs`
+- Gantt chart sticky header background in dark mode
+- Sync correctness, offline safety, database integrity, and edge-case bugs across todos, notes, links, projects, and work logs
+
 ## [1.5.0]
 
 ### Added

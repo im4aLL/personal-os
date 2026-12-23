@@ -1,0 +1,9 @@
+.showcase {
+  padding-block: var(--section-space);
+  border-block: 1px solid var(--border-subtle);
+  background-color: var(--surface-band);
+}
+
+.showcase__frame {
+  margin-block-start: var(--space-2);
+}

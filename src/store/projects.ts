@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import {
   getProjects, createProject, reorderProjects,
-  getPhasesForProject, createPhase, updatePhase, deletePhase,
+  getPhasesForProject, createPhase, deletePhase, reorderPhases,
   getWorkItemsForProject, createWorkItem, deleteWorkItem, reorderWorkItems,
   getProjectProgress,
   type ProjectProgress,
@@ -17,6 +17,26 @@ import type {
 function toProgressMap(rows: ProjectProgress[]): Record<string, ProjectProgressStat> {
   return Object.fromEntries(rows.map(r => [r.project_id, { total: r.total, done: r.done }]))
 }
+
+/** Computes total and completed non-separator work item counts for a project. */
+function computeWorkItemProgress(items: WorkItemWithPhase[]): ProjectProgressStat {
+  let total = 0
+  let done = 0
+
+  for (const item of items) {
+    if (item.is_separator) {
+      continue
+    }
+    total += 1
+    if (item.status === "done") {
+      done += 1
+    }
+  }
+
+  return { total, done }
+}
+
+let selectProjectGen = 0
 
 interface ProjectsStore {
   projects:    Project[]
@@ -45,6 +65,7 @@ interface ProjectsStore {
   removeWorkItem:     (id: string) => Promise<void>
   addSeparator:       () => Promise<void>
   reorderWorkItems:   (orderedIds: string[]) => Promise<void>
+  reset:              () => void
 }
 
 export const useProjectsStore = create<ProjectsStore>((set, get) => ({
@@ -84,11 +105,14 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       set({ projects, progress: toProgressMap(progress) })
       const { selectedId } = get()
       if (selectedId) {
+        const gen = selectProjectGen
         const [phases, workItems] = await Promise.all([
           getPhasesForProject(selectedId),
           getWorkItemsForProject(selectedId),
         ])
-        set({ phases, workItems })
+        if (gen === selectProjectGen && get().selectedId === selectedId) {
+          set({ phases, workItems })
+        }
       }
     } catch (err) {
       console.error("Failed to refresh projects:", err)
@@ -96,12 +120,16 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   },
 
   selectProject: async (id) => {
+    const gen = ++selectProjectGen
     set({ selectedId: id, phases: [], workItems: [] })
     try {
       const [phases, workItems] = await Promise.all([
         getPhasesForProject(id),
         getWorkItemsForProject(id),
       ])
+      if (gen !== selectProjectGen) {
+        return
+      }
       set({ phases, workItems })
     } catch (err) {
       console.error("Failed to load project data:", err)
@@ -115,13 +143,33 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   },
 
   patchProject: (id, patch) =>
-    set(s => ({ projects: s.projects.map(p => p.id === id ? { ...p, ...patch } : p) })),
-
-  removeProject: (id) =>
     set(s => ({
-      projects:   s.projects.filter(p => p.id !== id),
-      selectedId: s.selectedId === id ? null : s.selectedId,
+      projects: s.projects.map(p => p.id === id ? { ...p, ...patch } : p),
+      workItems:
+        patch.week_count !== undefined && s.selectedId === id
+          ? s.workItems.map(w => ({
+              ...w,
+              start_week: Math.min(w.start_week, patch.week_count!),
+              end_week:   Math.min(w.end_week, patch.week_count!),
+            }))
+          : s.workItems,
     })),
+
+  removeProject: (id) => {
+    if (get().selectedId === id) {
+      selectProjectGen += 1
+    }
+    set(s => {
+      const { [id]: _removed, ...restProgress } = s.progress
+      return {
+        projects:   s.projects.filter(p => p.id !== id),
+        selectedId: s.selectedId === id ? null : s.selectedId,
+        phases:     s.selectedId === id ? [] : s.phases,
+        workItems:  s.selectedId === id ? [] : s.workItems,
+        progress:   restProgress,
+      }
+    })
+  },
 
   reorderProjects: async (orderedIds) => {
     const previous = get().projects
@@ -145,51 +193,91 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   addPhase: async (input) => {
     const { selectedId, phases } = get()
     if (!selectedId) return
-    const phase = await createPhase(selectedId, input, phases.length)
+    const nextPosition = phases.reduce((max, p) => Math.max(max, p.position), -1) + 1
+    const phase = await createPhase(selectedId, input, nextPosition)
     set(s => ({ phases: [...s.phases, phase] }))
   },
 
   patchPhase: (id, patch) =>
-    set(s => ({ phases: s.phases.map(p => p.id === id ? { ...p, ...patch } : p) })),
+    set(s => ({
+      phases: s.phases.map(p => p.id === id ? { ...p, ...patch } : p),
+      workItems: s.workItems.map(w =>
+        w.phase_id === id && w.phase ? { ...w, phase: { ...w.phase, ...patch } } : w
+      ),
+    })),
 
   removePhase: async (id) => {
     await deletePhase(id)
-    set(s => ({ phases: s.phases.filter(p => p.id !== id) }))
+    set(s => ({
+      phases:    s.phases.filter(p => p.id !== id),
+      workItems: s.workItems.map(w => w.phase_id === id ? { ...w, phase_id: null, phase: null } : w),
+    }))
   },
 
   movePhase: async (id, dir) => {
-    const { phases } = get()
-    const idx = phases.findIndex(p => p.id === id)
+    const previous = get().phases
+    const idx = previous.findIndex(p => p.id === id)
     if (idx === -1) return
     const newIdx = dir === "up" ? idx - 1 : idx + 1
-    if (newIdx < 0 || newIdx >= phases.length) return
+    if (newIdx < 0 || newIdx >= previous.length) return
 
-    const reordered = [...phases]
+    const reordered = [...previous]
     ;[reordered[idx], reordered[newIdx]] = [reordered[newIdx], reordered[idx]]
     const updated = reordered.map((p, i) => ({ ...p, position: i }))
     set({ phases: updated })
 
-    await Promise.all(updated.map(p => updatePhase(p.id, { position: p.position })))
+    try {
+      await reorderPhases(updated.map(p => p.id))
+    } catch (err) {
+      console.error("Failed to reorder phases:", err)
+      set({ phases: previous })
+    }
   },
 
   addWorkItem: async (input) => {
     const { selectedId } = get()
     if (!selectedId) return
     const item = await createWorkItem(selectedId, input)
-    set(s => ({ workItems: [...s.workItems, item] }))
+    set(s => {
+      const workItems = [...s.workItems, item]
+      return {
+        workItems,
+        progress: {
+          ...s.progress,
+          [selectedId]: computeWorkItemProgress(workItems),
+        },
+      }
+    })
   },
 
   patchWorkItem: (id, patch) =>
-    set(s => ({ workItems: s.workItems.map(w => w.id === id ? { ...w, ...patch } : w) })),
+    set(s => {
+      const workItems = s.workItems.map(w => w.id === id ? { ...w, ...patch } : w)
+      return {
+        workItems,
+        progress: s.selectedId
+          ? { ...s.progress, [s.selectedId]: computeWorkItemProgress(workItems) }
+          : s.progress,
+      }
+    }),
 
   removeWorkItem: async (id) => {
     await deleteWorkItem(id)
-    set(s => ({ workItems: s.workItems.filter(w => w.id !== id) }))
+    set(s => {
+      const workItems = s.workItems.filter(w => w.id !== id)
+      return {
+        workItems,
+        progress: s.selectedId
+          ? { ...s.progress, [s.selectedId]: computeWorkItemProgress(workItems) }
+          : s.progress,
+      }
+    })
   },
 
   addSeparator: async () => {
     const { selectedId, workItems } = get()
     if (!selectedId) return
+    const nextPosition = workItems.reduce((max, w) => Math.max(max, w.position), -1) + 1
     const item = await createWorkItem(selectedId, {
       phase_id:     null,
       title:        "",
@@ -199,7 +287,7 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       status:       "pending",
       start_week:   1,
       end_week:     1,
-      position:     workItems.length,
+      position:     nextPosition,
       is_separator: true,
     })
     set(s => ({ workItems: [...s.workItems, item] }))
@@ -223,5 +311,17 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       console.error("Failed to reorder work items:", err)
       set({ workItems: previous })
     }
+  },
+
+  reset: () => {
+    selectProjectGen += 1
+    set({
+      projects:   [],
+      selectedId: null,
+      phases:     [],
+      workItems:  [],
+      loading:    true,
+      progress:   {},
+    })
   },
 }))

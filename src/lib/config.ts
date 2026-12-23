@@ -1,6 +1,10 @@
-const URL_KEY   = "personal-os:turso-url"
-const TOKEN_KEY  = "personal-os:turso-token"
-const MODE_KEY   = "personal-os:mode"
+import { DEFAULT_COLOR_THEME, isColorThemeId } from "#lib/themes"
+import type { ColorThemeId } from "#lib/themes.types"
+
+const URL_KEY         = "personal-os:turso-url"
+const TOKEN_KEY       = "personal-os:turso-token"
+const MODE_KEY        = "personal-os:mode"
+const COLOR_THEME_KEY = "personal-os:color-theme"
 
 export type AppMode = "local" | "cloud"
 
@@ -16,6 +20,27 @@ export function getAppMode(): AppMode | null {
 
 export function setAppMode(mode: AppMode): void {
   localStorage.setItem(MODE_KEY, mode)
+}
+
+// ── Color theme ──────────────────────────────────────────────────
+export function loadColorTheme(): ColorThemeId {
+  if (typeof window === "undefined") {
+    return DEFAULT_COLOR_THEME
+  }
+  try {
+    const stored = window.localStorage.getItem(COLOR_THEME_KEY)
+    return isColorThemeId(stored) ? stored : DEFAULT_COLOR_THEME
+  } catch {
+    return DEFAULT_COLOR_THEME
+  }
+}
+
+export function saveColorTheme(theme: ColorThemeId): void {
+  try {
+    window.localStorage.setItem(COLOR_THEME_KEY, theme)
+  } catch {
+    // Ignore storage errors (e.g. private mode).
+  }
 }
 
 // ── Turso credentials ─────────────────────────────────────────────

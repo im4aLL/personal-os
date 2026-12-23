@@ -39,12 +39,13 @@ interface TodoCardProps {
   onDelete: (id: string) => void
   onAddWorkLog?: (todo: Todo) => void
   isOverlay?: boolean
+  dragDisabled?: boolean
 }
 
-export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay }: TodoCardProps) {
+export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay, dragDisabled }: TodoCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: todo.id,
-    disabled: isOverlay,
+    disabled: isOverlay || dragDisabled,
   })
 
   const style = {
@@ -56,9 +57,11 @@ export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay }: To
     <Card
       ref={setNodeRef}
       style={style}
+      onClick={() => { if (!isOverlay) onEdit(todo) }}
       className={cn(
         "select-none py-0 gap-0 shadow-none",
         "transition-colors hover:bg-accent/50",
+        !isOverlay && "cursor-pointer",
         isDragging && !isOverlay && "opacity-30",
         isOverlay && "rotate-2 shadow-lg cursor-grabbing",
       )}
@@ -67,7 +70,16 @@ export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay }: To
         {/* Title row */}
         <div className="flex items-center gap-1.5">
           <button
-            className="shrink-0 cursor-grab touch-none text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+            type="button"
+            aria-label="Drag todo"
+            onClick={e => e.stopPropagation()}
+            className={cn(
+              "shrink-0 touch-none text-muted-foreground opacity-0 transition-opacity",
+              dragDisabled
+                ? "cursor-default pointer-events-none"
+                : "cursor-grab group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+            )}
+            disabled={dragDisabled}
             {...listeners}
             {...attributes}
           >
@@ -84,12 +96,14 @@ export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay }: To
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity -mr-1"
+                  aria-label="Todo actions"
+                  onClick={e => e.stopPropagation()}
+                  className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity -mr-1"
                 >
                   <MoreHorizontal className="size-3.5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
                 <DropdownMenuItem onSelect={() => onEdit(todo)}>
                   <Pencil />
                   Edit

@@ -1,0 +1,54 @@
+.footer {
+  padding-block: var(--space-10);
+  border-block-start: 1px solid var(--border-subtle);
+  background-color: var(--surface-canvas);
+}
+
+.footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.footer__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.footer__brand-logo {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--radius-xs);
+}
+
+.footer__brand-name {
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.footer__copy {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.footer__link {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.footer__link:hover {
+  color: var(--ink-primary);
+}

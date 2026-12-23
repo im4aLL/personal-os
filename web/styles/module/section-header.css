@@ -1,0 +1,29 @@
+.section-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: end;
+  margin-block-end: var(--space-10);
+}
+
+.section-header__title {
+  max-inline-size: 18ch;
+}
+
+.section-header__subtitle {
+  max-inline-size: 46ch;
+  color: var(--ink-secondary);
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+
+@media (min-width: 64rem) {
+  .section-header {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-12);
+  }
+
+  .section-header__subtitle {
+    justify-self: end;
+  }
+}

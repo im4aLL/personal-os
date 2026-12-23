@@ -14,6 +14,7 @@ import { Input } from "#components/ui/input"
 import { Label } from "#components/ui/label"
 import { LinkTagInput } from "./link-tag-input"
 import { checkDuplicateUrl, createLink } from "#lib/links"
+import { isHttpUrl, safeHostname } from "#lib/url"
 import { useLinksStore } from "#store/links"
 
 type Step = "url" | "fetching" | "confirm"
@@ -28,25 +29,22 @@ interface AddLinkDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-function isValidUrl(value: string): boolean {
-  try { new URL(value); return true } catch { return false }
-}
-
-function extractDomain(url: string): string {
-  try { return new URL(url).hostname } catch { return url }
-}
-
 export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
-  const { addLink, reloadTags, allTags } = useLinksStore.getState()
+  const allTags = useLinksStore(s => s.allTags)
+  const { addLink, reloadTags } = useLinksStore.getState()
 
-  const [step,        setStep]       = useState<Step>("url")
-  const [url,         setUrl]        = useState("")
-  const [meta,        setMeta]       = useState<FetchedMeta | null>(null)
-  const [editTitle,   setEditTitle]  = useState("")
-  const [tags,        setTags]       = useState<string[]>([])
-  const [error,       setError]      = useState("")
-  const [saving,      setSaving]     = useState(false)
+  const [step,         setStep]         = useState<Step>("url")
+  const [url,          setUrl]          = useState("")
+  const [meta,         setMeta]         = useState<FetchedMeta | null>(null)
+  const [faviconError, setFaviconError] = useState(false)
+  const [editTitle,    setEditTitle]    = useState("")
+  const [tags,         setTags]         = useState<string[]>([])
+  const [error,        setError]        = useState("")
+  const [saving,       setSaving]       = useState(false)
   const urlInputRef = useRef<HTMLInputElement>(null)
+  const openRef = useRef(open)
+  openRef.current = open
+  const fetchRequestIdRef = useRef(0)
 
   function handleOpenChange(val: boolean) {
     if (!val) reset()
@@ -54,27 +52,44 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
   }
 
   function reset() {
-    setStep("url"); setUrl(""); setMeta(null)
+    fetchRequestIdRef.current++
+    setStep("url"); setUrl(""); setMeta(null); setFaviconError(false)
     setEditTitle(""); setTags([]); setError(""); setSaving(false)
+  }
+
+  function handleChangeUrl() {
+    fetchRequestIdRef.current++
+    setStep("url")
+    setMeta(null)
+    setFaviconError(false)
+    setError("")
+    requestAnimationFrame(() => urlInputRef.current?.focus())
   }
 
   async function handleFetch() {
     setError("")
-    if (!isValidUrl(url)) { setError("Enter a valid URL (include https://)"); return }
+    const trimmedUrl = url.trim()
+    if (!isHttpUrl(trimmedUrl)) { setError("Enter a valid http:// or https:// URL"); return }
 
-    const isDupe = await checkDuplicateUrl(url)
+    const reqId = ++fetchRequestIdRef.current
+    const isDupe = await checkDuplicateUrl(trimmedUrl)
+    if (reqId !== fetchRequestIdRef.current || !openRef.current) return
     if (isDupe) { setError("This link is already saved"); return }
 
+    setUrl(trimmedUrl)
+    setFaviconError(false)
     setStep("fetching")
     try {
-      const fetched = await invoke<FetchedMeta>("fetch_link_metadata", { url })
+      const fetched = await invoke<FetchedMeta>("fetch_link_metadata", { url: trimmedUrl })
+      if (reqId !== fetchRequestIdRef.current || !openRef.current) return
       setMeta(fetched)
       setEditTitle(fetched.title)
       setStep("confirm")
     } catch {
-      // Fetch failed — let user proceed with domain as title
-      const domain = extractDomain(url)
-      setMeta({ title: domain, favicon_url: `https://www.google.com/s2/favicons?domain=${domain}&sz=32` })
+      if (reqId !== fetchRequestIdRef.current || !openRef.current) return
+      // Fetch failed - let user proceed with domain as title
+      const domain = safeHostname(trimmedUrl)
+      setMeta({ title: domain, favicon_url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32` })
       setEditTitle(domain)
       setStep("confirm")
     }
@@ -82,11 +97,16 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
 
   async function handleSave() {
     if (!meta) return
+    const trimmedUrl = url.trim()
+    if (!isHttpUrl(trimmedUrl)) {
+      setError("Enter a valid http:// or https:// URL")
+      return
+    }
     setSaving(true)
     try {
       const link = await createLink({
-        url,
-        title:       editTitle.trim() || extractDomain(url),
+        url:         trimmedUrl,
+        title:       editTitle.trim() || safeHostname(trimmedUrl),
         favicon_url: meta.favicon_url,
         tags,
       })
@@ -101,6 +121,15 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
     }
   }
 
+  function handleFormSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (step === "url") {
+      void handleFetch()
+    } else if (step === "confirm" && !saving) {
+      void handleSave()
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -108,7 +137,7 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
           <DialogTitle>Save link</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <form onSubmit={handleFormSubmit} className="space-y-4">
           {/* URL input */}
           <div className="space-y-2">
             <Label>URL</Label>
@@ -118,13 +147,17 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
                 placeholder="https://example.com/article"
                 value={url}
                 onChange={e => { setUrl(e.target.value); setError("") }}
-                onKeyDown={e => e.key === "Enter" && step === "url" && handleFetch()}
                 readOnly={step !== "url"}
                 autoFocus
               />
               {step === "url" && (
-                <Button type="button" variant="secondary" className="shrink-0" onClick={handleFetch}>
+                <Button type="submit" variant="secondary" className="shrink-0">
                   Fetch
+                </Button>
+              )}
+              {step === "confirm" && (
+                <Button type="button" variant="outline" className="shrink-0" onClick={handleChangeUrl}>
+                  Change URL
                 </Button>
               )}
             </div>
@@ -143,17 +176,20 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
               {/* Preview card */}
               <div className="flex items-center gap-2.5 rounded-lg border p-2.5">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded bg-muted overflow-hidden">
-                  <img
-                    src={meta.favicon_url}
-                    alt=""
-                    className="size-4"
-                    onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none" }}
-                  />
-                  <Globe className="size-4 text-muted-foreground hidden [img+&]:block" />
+                  {meta.favicon_url && !faviconError ? (
+                    <img
+                      src={meta.favicon_url}
+                      alt=""
+                      className="size-4"
+                      onError={() => setFaviconError(true)}
+                    />
+                  ) : (
+                    <Globe className="size-4 text-muted-foreground" />
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium break-words">{editTitle || extractDomain(url)}</p>
-                  <p className="text-xs text-muted-foreground break-words">{extractDomain(url)}</p>
+                  <p className="text-sm font-medium break-words">{editTitle || safeHostname(url)}</p>
+                  <p className="text-xs text-muted-foreground break-words">{safeHostname(url)}</p>
                 </div>
               </div>
 
@@ -176,18 +212,18 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
               </div>
             </>
           )}
-        </div>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-            Cancel
-          </Button>
-          {step === "confirm" && (
-            <Button type="button" onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Save link"}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              Cancel
             </Button>
-          )}
-        </DialogFooter>
+            {step === "confirm" && (
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save link"}
+              </Button>
+            )}
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )
