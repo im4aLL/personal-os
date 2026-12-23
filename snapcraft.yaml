@@ -1,6 +1,6 @@
 name: personalos
 base: core22
-version: "1.5.0"
+version: "1.6.0"
 summary: Your personal operating system for tasks, notes, links and projects
 description: |
   Personal OS is a local-first desktop app for managing todos, notes,

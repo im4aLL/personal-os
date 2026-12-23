@@ -3,54 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal OS - Your personal operating system for tasks, notes, links, work logs, and projects</title>
-  <meta name="description" content="Personal OS is a local-first app for desktop, terminal, and mobile that brings tasks, notes, saved links, work logs, and project timelines into one fast, private experience. Every client shares the same database. No accounts. Optional cloud sync." />
+  <title>Personal OS — Local-first workspace for tasks, notes, links, logs, and projects</title>
+  <meta name="description" content="Personal OS is a fast, local-first app for desktop, terminal, and mobile that brings tasks, notes, saved links, work logs, and project timelines into one private SQLite workspace. No accounts. Optional Turso cloud sync." />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1.5.13" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1.6.0" />
 </head>
 <body>
-  <a class="skip-link" href="#features">Skip to content</a>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="header" id="header">
     <div class="container header__inner">
       <a class="header__brand" href="#top" aria-label="Personal OS home">
-        <img class="header__brand-img" src="assets/logo.png" alt="" width="34" height="34" />
+        <img class="header__brand-img" src="assets/logo.png" alt="" width="30" height="30" />
         <span class="header__brand-name">Personal OS</span>
-        <span class="header__brand-version">v1.5.0</span>
+        <span class="header__brand-version">v1.6.0</span>
       </a>
 
       <nav class="header__nav" id="site-nav" aria-label="Primary">
-        <a class="header__nav-link" href="#features">Features</a>
-        <a class="header__nav-link" href="#screenshots">Screenshots</a>
+        <a class="header__nav-link" href="#screenshots">Preview</a>
+        <a class="header__nav-link" href="#features">Modules</a>
+        <a class="header__nav-link" href="#themes">Themes</a>
         <a class="header__nav-link" href="#local-first">Local-first</a>
         <a class="header__nav-link" href="#terminal">Terminal</a>
         <a class="header__nav-link" href="#mobile">Mobile</a>
-        <a class="header__nav-link" href="#tech">Tech</a>
-        <a class="header__nav-link header__nav-link--button" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">
-          Download
-        </a>
       </nav>
 
       <div class="header__actions">
-        <button class="header__command" id="command-open" type="button" aria-haspopup="dialog" aria-controls="palette" aria-label="Open the command palette">
-          <svg class="header__command-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="header__command" id="command-open" type="button" aria-haspopup="dialog" aria-controls="palette" aria-label="Open command palette">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
           </svg>
-          <kbd class="header__command-key" id="command-key">&#8984;K</kbd>
+          <span class="header__command-label">Search</span>
+          <kbd class="kbd" id="command-key">&#8984;K</kbd>
         </button>
 
-        <button class="header__theme-toggle" id="theme-toggle" type="button" aria-label="Toggle light and dark theme">
-          <svg class="header__theme-icon header__theme-icon--sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="header__icon-btn" id="theme-toggle" type="button" aria-label="Toggle light and dark theme">
+          <svg class="header__theme-icon header__theme-icon--sun" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
           </svg>
-          <svg class="header__theme-icon header__theme-icon--moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="header__theme-icon header__theme-icon--moon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
           </svg>
         </button>
+
+        <a class="button button--primary button--sm header__cta" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">
+          Download
+        </a>
 
         <button class="header__burger" id="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="site-nav">
           <span class="header__burger-line"></span>
@@ -61,210 +63,280 @@
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="hero__glow hero__glow--one" aria-hidden="true"></div>
-      <div class="hero__glow hero__glow--two" aria-hidden="true"></div>
-
+  <main id="main-content">
+    <section class="hero" id="top">
       <div class="container hero__inner">
-        <p class="hero__badge">
-          <span class="hero__badge-dot" aria-hidden="true"></span>
-          Local-first &middot; Offline-ready &middot; Optional cloud sync
+        <p class="hero__kicker">
+          <span class="hero__kicker-version">Release 1.6.0</span>
+          <span class="hero__kicker-sep" aria-hidden="true">/</span>
+          <span>Local-first SQLite workspace</span>
         </p>
 
         <h1 class="hero__title">
-          Your personal <br /><span class="hero__title-accent">operating system</span> for <br />getting things done
+          One quiet workspace for tasks, notes, links, logs, and timelines.
         </h1>
 
         <p class="hero__subtitle">
-          Tasks, notes, saved links, work logs, and project timelines - on desktop, in the terminal,
-          and on your phone. Your data lives in SQLite on your device. No accounts. No forced cloud.
+          Personal OS replaces scattered tabs with a fast, offline-first desktop app built on Tauri and SQLite — with matching terminal and mobile clients sharing the same database. No accounts. No forced cloud.
         </p>
 
         <div class="hero__actions">
           <a class="button button--primary button--lg" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">
-            <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="button__icon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" />
             </svg>
             Download for desktop
           </a>
-          <a class="button button--ghost button--lg" href="#features">
-            Explore features
-            <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          <a class="button button--secondary button--lg" href="https://github.com/im4aLL/personal-os" target="_blank" rel="noopener noreferrer">
+            <svg class="button__icon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.66.41.36.77 1.05.77 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
             </svg>
+            View on GitHub
           </a>
         </div>
 
         <p class="hero__platforms">
-          Looking for other platforms?
-          <a href="#terminal">Terminal app</a> or
-          <a href="#mobile">Mobile app</a>
+          macOS, Windows &amp; Linux &middot; Also available as a <a href="#terminal">Terminal TUI</a> and <a href="#mobile">Mobile app</a>
         </p>
 
-        <p class="hero__meta">macOS &middot; Windows &middot; Linux &middot; Android &middot; iOS &middot; SQLite &middot; Optional cloud sync</p>
+        <dl class="metrics" aria-label="Personal OS key facts">
+          <div class="metrics__item">
+            <dt class="metrics__label">Core modules</dt>
+            <dd class="metrics__value">6</dd>
+          </div>
+          <div class="metrics__item">
+            <dt class="metrics__label">Desktop binary</dt>
+            <dd class="metrics__value">&lt;10 MB</dd>
+          </div>
+          <div class="metrics__item">
+            <dt class="metrics__label">Built-in themes</dt>
+            <dd class="metrics__value">10</dd>
+          </div>
+          <div class="metrics__item">
+            <dt class="metrics__label">Local-first data</dt>
+            <dd class="metrics__value">100%</dd>
+          </div>
+          <div class="metrics__item">
+            <dt class="metrics__label">Accounts required</dt>
+            <dd class="metrics__value">0</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
-    <section class="stats" aria-label="Personal OS in numbers">
-      <div class="container stats__grid">
-        <div class="stats__item reveal">
-          <span class="stats__value">6</span>
-          <span class="stats__label">Core modules</span>
+    <section class="showcase section section--band" id="screenshots">
+      <div class="container">
+        <header class="section__header section__header--split reveal">
+          <div>
+            <p class="section__eyebrow">Desktop preview</p>
+            <h2 class="section__title">See every module before you install</h2>
+          </div>
+          <p class="section__subtitle">
+            Real screens from the desktop app. Switch modules below to inspect the layout.
+          </p>
+        </header>
+
+        <div class="showcase__tabs reveal" id="screenshot-thumbs" role="tablist" aria-label="Desktop modules">
+          <button class="tab-pill is-active" type="button" role="tab" aria-selected="true" data-title="Personal OS — Dashboard" data-src="assets/screenshots/dashboard.png" data-alt="Personal OS dashboard showing in-progress tasks, active projects, recent work, notes, and saved links" data-caption="Dashboard — fluid overview of in-progress tasks, active projects, recent work, notes, and saved links">
+            Dashboard
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="Personal OS — Todo" data-src="assets/screenshots/todo.png" data-alt="Todo Kanban board with drag-and-drop columns, priorities, and due dates" data-caption="Todo — drag-and-drop Kanban board with priorities, due dates, archiving, and search">
+            Todo
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="Personal OS — Project Planner" data-src="assets/screenshots/project-planner.png" data-alt="Project Planner Gantt chart with colour-coded phases and week ranges" data-caption="Project Planner — simplified Gantt chart with colour-coded phases, resources, and Jira ticket links">
+            Project Planner
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="Personal OS — Notes" data-src="assets/screenshots/notes.png" data-alt="Notes Markdown editor with live preview, pinning, and tags" data-caption="Notes — Markdown editor with debounced auto-save, live preview, pinning, and PDF export">
+            Notes
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="Personal OS — Save Links" data-src="assets/screenshots/links.png" data-alt="Save Links page showing bookmarks with favicons and tags" data-caption="Save Links — bookmarks with auto-fetched titles, favicons, tag filters, and infinite scroll">
+            Save Links
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="Personal OS — Work Log" data-src="assets/screenshots/work-log.png" data-alt="Work Log page showing completed work grouped by week with tags" data-caption="Work Log — completed work grouped by week with tags and date-range filtering">
+            Work Log
+          </button>
         </div>
-        <div class="stats__item reveal">
-          <span class="stats__value">&lt;10 MB</span>
-          <span class="stats__label">Download size</span>
-        </div>
-        <div class="stats__item reveal">
-          <span class="stats__value">&lt;1 tab</span>
-          <span class="stats__label">RAM - less than a Chrome tab</span>
-        </div>
-        <div class="stats__item reveal">
-          <span class="stats__value">100%</span>
-          <span class="stats__label">Local-first data</span>
-        </div>
-        <div class="stats__item reveal">
-          <span class="stats__value">0</span>
-          <span class="stats__label">Accounts required</span>
-        </div>
-        <div class="stats__item reveal">
-          <span class="stats__value">2</span>
-          <span class="stats__label">Sync modes</span>
-        </div>
+
+        <figure class="window-frame reveal">
+          <div class="window-frame__body">
+            <img
+              class="window-frame__image"
+              id="screenshot-image"
+              src="assets/screenshots/dashboard.png"
+              alt="Personal OS dashboard showing in-progress tasks, active projects, recent work, notes, and saved links"
+            />
+          </div>
+          <figcaption class="window-frame__caption" id="screenshot-caption">
+            Dashboard — fluid overview of in-progress tasks, active projects, recent work, notes, and saved links
+          </figcaption>
+        </figure>
       </div>
     </section>
 
     <section class="features section" id="features">
       <div class="container">
-        <header class="section__header reveal">
-          <p class="section__eyebrow">Features</p>
-          <h2 class="section__title">Six tools. One window. Zero context switching.</h2>
+        <header class="section__header section__header--split reveal">
+          <div>
+            <p class="section__eyebrow">Six core modules</p>
+            <h2 class="section__title">Everything you reach for during a workday</h2>
+          </div>
           <p class="section__subtitle">
-            Everything you reach for during a workday, wired together in one local-first app.
+            Wired together in one fast window, with shared tags, consistent keyboard behavior, and zero context switching.
           </p>
         </header>
 
         <div class="features__grid">
           <article class="feature-card reveal">
-            <div class="feature-card__icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" />
-              </svg>
+            <div class="feature-card__head">
+              <span class="feature-card__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" />
+                </svg>
+              </span>
+              <span class="feature-card__index">01</span>
             </div>
             <h3 class="feature-card__title">Dashboard</h3>
             <p class="feature-card__text">
-              An at-a-glance overview of in-progress tasks, recent work, notes, saved links, and active project timelines.
+              A fluid daily command center surfacing in-progress tasks, active project completion ratios, recent work logs, pinned notes, and saved links.
             </p>
           </article>
 
           <article class="feature-card reveal">
-            <div class="feature-card__icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 5v11" /><path d="M12 5v6" /><path d="M18 5v14" />
-              </svg>
+            <div class="feature-card__head">
+              <span class="feature-card__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 5v11" /><path d="M12 5v6" /><path d="M18 5v14" />
+                </svg>
+              </span>
+              <span class="feature-card__index">02</span>
             </div>
-            <h3 class="feature-card__title">Todo</h3>
+            <h3 class="feature-card__title">Todo Kanban</h3>
             <p class="feature-card__text">
-              A drag-and-drop Kanban board with Todo, In Progress, and Completed columns, plus priorities, due dates, and search.
+              Drag-and-drop Todo, In Progress, and Completed columns where new and updated tasks jump to the top, with priorities, due dates, and archiving.
             </p>
           </article>
 
           <article class="feature-card reveal">
-            <div class="feature-card__icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            </div>
-            <h3 class="feature-card__title">Save Links</h3>
-            <p class="feature-card__text">
-              Bookmark any URL with an auto-fetched title and favicon, then organize everything with tags, filters, and search.
-            </p>
-          </article>
-
-          <article class="feature-card reveal">
-            <div class="feature-card__icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /><path d="M8 10v4" /><path d="M12 10v2" /><path d="M16 10v6" />
-              </svg>
+            <div class="feature-card__head">
+              <span class="feature-card__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /><path d="M8 10v4" /><path d="M12 10v2" /><path d="M16 10v6" />
+                </svg>
+              </span>
+              <span class="feature-card__index">03</span>
             </div>
             <h3 class="feature-card__title">Project Planner</h3>
             <p class="feature-card__text">
-              A simplified Gantt chart per project with colour-coded phases, resources, week ranges, statuses, and Jira ticket links.
+              A simplified Gantt chart per project with colour-coded phases, drag-and-drop row ordering, resource autocomplete, and Jira ticket links.
             </p>
           </article>
 
           <article class="feature-card reveal">
-            <div class="feature-card__icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
-              </svg>
-            </div>
-            <h3 class="feature-card__title">Work Log</h3>
-            <p class="feature-card__text">
-              Log completed work grouped by week, with start and end dates, tags, and date-range filtering.
-            </p>
-          </article>
-
-          <article class="feature-card reveal">
-            <div class="feature-card__icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />
-              </svg>
+            <div class="feature-card__head">
+              <span class="feature-card__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />
+                </svg>
+              </span>
+              <span class="feature-card__index">04</span>
             </div>
             <h3 class="feature-card__title">Notes</h3>
             <p class="feature-card__text">
-              A Markdown editor with live preview, tags, and auto-save, so your thinking is captured before it evaporates.
+              Markdown editing with debounced auto-save, live preview, syntax-highlighted code blocks, pinning, privacy mode, and PDF or Markdown export.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__head">
+              <span class="feature-card__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </span>
+              <span class="feature-card__index">05</span>
+            </div>
+            <h3 class="feature-card__title">Save Links</h3>
+            <p class="feature-card__text">
+              Save any URL with an auto-fetched page title and favicon, then slice your library with instant tag autocomplete, search, and infinite scroll.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__head">
+              <span class="feature-card__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+                </svg>
+              </span>
+              <span class="feature-card__index">06</span>
+            </div>
+            <h3 class="feature-card__title">Work Log</h3>
+            <p class="feature-card__text">
+              Capture completed work grouped cleanly by week, with weekday dates, tags, descriptions, and fast date-range filtering for standups and reviews.
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="screenshots section" id="screenshots">
+    <section class="themes section section--band" id="themes">
       <div class="container">
-        <header class="section__header reveal">
-          <p class="section__eyebrow">Screenshots</p>
-          <h2 class="section__title">See it before you run it</h2>
-          <p class="section__subtitle">Real screens from the app. Pick a module below to preview it.</p>
+        <header class="section__header section__header--split reveal">
+          <div>
+            <p class="section__eyebrow">New in v1.6.0 &middot; Themes</p>
+            <h2 class="section__title">Ten curated palettes, tuned for long sessions</h2>
+          </div>
+          <p class="section__subtitle">
+            Switch between Default Light/Dark and nine crafted dark palettes. Click any theme below to preview its palette live.
+          </p>
         </header>
 
-        <figure class="screenshots__frame reveal">
-          <div class="screenshots__chrome" aria-hidden="true">
-            <span class="screenshots__dot screenshots__dot--red"></span>
-            <span class="screenshots__dot screenshots__dot--yellow"></span>
-            <span class="screenshots__dot screenshots__dot--green"></span>
-          </div>
-          <img
-            class="screenshots__image"
-            id="screenshot-image"
-            src="assets/screenshots/dashboard.png"
-            alt="Personal OS dashboard showing tasks, recent work, notes, links, and project timelines"
-          />
-          <figcaption class="screenshots__caption" id="screenshot-caption">
-            Dashboard - tasks, recent work, notes, links, and timelines at a glance
-          </figcaption>
-        </figure>
+        <div class="themes__layout reveal">
+          <div class="themes__grid" id="theme-swatches" role="radiogroup" aria-label="Personal OS color themes"></div>
 
-        <div class="screenshots__thumbs reveal" id="screenshot-thumbs">
-          <button class="screenshots__thumb is-active" type="button" data-src="assets/screenshots/dashboard.png" data-alt="Personal OS dashboard showing tasks, recent work, notes, links, and project timelines" data-caption="Dashboard - tasks, recent work, notes, links, and timelines at a glance">
-            <img src="assets/screenshots/dashboard.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/todo.png" data-alt="Todo Kanban board with drag-and-drop columns, priorities, and due dates" data-caption="Todo - drag-and-drop Kanban board with priorities and due dates">
-            <img src="assets/screenshots/todo.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/project-planner.png" data-alt="Project Planner Gantt chart with colour-coded phases and week ranges" data-caption="Project Planner - simplified Gantt chart with colour-coded phases">
-            <img src="assets/screenshots/project-planner.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/notes.png" data-alt="Notes Markdown editor with live preview and tags" data-caption="Notes - Markdown editor with live preview and auto-save">
-            <img src="assets/screenshots/notes.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/links.png" data-alt="Save Links page showing bookmarks with favicons and tags" data-caption="Save Links - bookmarks with auto-fetched titles, favicons, and tags">
-            <img src="assets/screenshots/links.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/work-log.png" data-alt="Work Log page showing completed work grouped by week with tags" data-caption="Work Log - completed work grouped by week with tags and filters">
-            <img src="assets/screenshots/work-log.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
+          <div class="theme-preview" id="theme-preview" aria-live="polite">
+            <div class="theme-preview__sidebar">
+              <div class="theme-preview__brand">
+                <span class="theme-preview__dot"></span>
+                <span class="theme-preview__brand-name">Personal OS</span>
+              </div>
+              <div class="theme-preview__nav">
+                <span class="theme-preview__nav-item is-active">Dashboard</span>
+                <span class="theme-preview__nav-item">Todo</span>
+                <span class="theme-preview__nav-item">Notes</span>
+                <span class="theme-preview__nav-item">Links</span>
+                <span class="theme-preview__nav-item">Projects</span>
+              </div>
+              <span class="theme-preview__badge" id="theme-preview-label">Merino Dark</span>
+            </div>
+            <div class="theme-preview__main">
+              <div class="theme-preview__topbar">
+                <span class="theme-preview__heading">Good morning</span>
+                <span class="theme-preview__pill">Local mode</span>
+              </div>
+              <div class="theme-preview__cards">
+                <div class="theme-preview__card">
+                  <span class="theme-preview__card-kicker">In Progress</span>
+                  <div class="theme-preview__task">
+                    <span class="theme-preview__check"></span>
+                    <span>Ship v1.6.0 release notes</span>
+                  </div>
+                  <div class="theme-preview__task">
+                    <span class="theme-preview__check"></span>
+                    <span>Verify offline sync tombstones</span>
+                  </div>
+                </div>
+                <div class="theme-preview__card">
+                  <span class="theme-preview__card-kicker">Active Project</span>
+                  <span class="theme-preview__project-name">Q1 Platform Launch</span>
+                  <div class="theme-preview__bar">
+                    <div class="theme-preview__bar-fill"></div>
+                  </div>
+                  <span class="theme-preview__meta">9 / 12 items done</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -272,207 +344,166 @@
     <section class="localfirst section" id="local-first">
       <div class="container localfirst__inner">
         <div class="localfirst__content reveal">
-          <p class="section__eyebrow">Local-first</p>
-          <h2 class="section__title">Your data stays yours</h2>
+          <p class="section__eyebrow">Local-first architecture</p>
+          <h2 class="section__title">Your database lives on your disk, not someone else's server</h2>
           <p class="section__subtitle">
-            Personal OS runs entirely on your machine by default. Sync to the cloud only when you want to - not because an app demands an account.
+            Personal OS starts in local SQLite mode with zero sign-up. When you want your data on a second machine, terminal, or phone, connect your own Turso database in seconds.
           </p>
 
           <ul class="localfirst__list">
             <li class="localfirst__item">
-              <svg class="localfirst__check" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="localfirst__check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
-              SQLite database stored locally on your machine
+              <span><strong>Single SQLite file</strong> — fast queries, zero latency, and one-click export/import backup.</span>
             </li>
             <li class="localfirst__item">
-              <svg class="localfirst__check" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="localfirst__check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
-              No account, sign-up, or telemetry required
+              <span><strong>True offline safety</strong> — every write lands locally first, even if the network drops mid-session.</span>
             </li>
             <li class="localfirst__item">
-              <svg class="localfirst__check" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="localfirst__check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
-              Fully offline - everything works without a network
+              <span><strong>Reliable Turso sync</strong> — bidirectional last-write-wins sync with deletion tombstones so deleted rows never reappear.</span>
             </li>
             <li class="localfirst__item">
-              <svg class="localfirst__check" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="localfirst__check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
-              Optional Turso cloud sync with last-write-wins resolution
-            </li>
-            <li class="localfirst__item">
-              <svg class="localfirst__check" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              Switch between local and cloud modes any time
-            </li>
-            <li class="localfirst__item">
-              <svg class="localfirst__check" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              Light and dark themes with system-preference support
+              <span><strong>Private by design</strong> — no accounts, no analytics, no telemetry, and strict CSP &amp; SSRF hardening.</span>
             </li>
           </ul>
         </div>
 
-        <div class="localfirst__cards reveal">
-          <article class="info-card">
-            <div class="info-card__icon">
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" />
-              </svg>
+        <div class="arch-card reveal" aria-label="Personal OS data flow diagram">
+          <div class="arch-card__step">
+            <span class="arch-card__step-tag">Clients</span>
+            <div class="arch-card__nodes">
+              <div class="arch-node">
+                <strong>Desktop</strong>
+                <span>Tauri v2</span>
+              </div>
+              <div class="arch-node">
+                <strong>Terminal</strong>
+                <span>OpenTUI</span>
+              </div>
+              <div class="arch-node">
+                <strong>Mobile</strong>
+                <span>Flutter</span>
+              </div>
             </div>
-            <div class="info-card__body">
-              <h3 class="info-card__title">SQLite by default</h3>
-              <p class="info-card__text">A single local database file. Fast, portable, and easy to back up.</p>
-            </div>
-          </article>
+          </div>
 
-          <article class="info-card">
-            <div class="info-card__icon">
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" />
-              </svg>
-            </div>
-            <div class="info-card__body">
-              <h3 class="info-card__title">Optional cloud sync</h3>
-              <p class="info-card__text">Connect a Turso database to follow your data across machines.</p>
-            </div>
-          </article>
+          <div class="arch-card__connector" aria-hidden="true">
+            <span>Direct local reads &amp; writes</span>
+          </div>
 
-          <article class="info-card">
-            <div class="info-card__icon">
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-              </svg>
+          <div class="arch-card__step arch-card__step--primary">
+            <span class="arch-card__step-tag">Default Mode</span>
+            <div class="arch-card__box">
+              <strong>Local SQLite Database</strong>
+              <span><code>personal-os-local.db</code> &middot; Export &amp; import any time</span>
             </div>
-            <div class="info-card__body">
-              <h3 class="info-card__title">Private by design</h3>
-              <p class="info-card__text">No accounts, no tracking. Your work is nobody else's business.</p>
+          </div>
+
+          <div class="arch-card__connector" aria-hidden="true">
+            <span>Optional bidirectional sync</span>
+          </div>
+
+          <div class="arch-card__step">
+            <span class="arch-card__step-tag">Optional Cloud</span>
+            <div class="arch-card__box">
+              <strong>Your Turso (libSQL) Database</strong>
+              <span>Last-write-wins + deletion tombstones across all devices</span>
             </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="terminal section" id="terminal">
+    <section class="terminal section section--band" id="terminal">
       <div class="container">
-        <header class="section__header reveal">
-          <p class="section__eyebrow">Terminal version</p>
-          <h2 class="section__title">The same Personal OS, in your terminal</h2>
+        <header class="section__header section__header--split reveal">
+          <div>
+            <p class="section__eyebrow">Terminal client</p>
+            <h2 class="section__title">The same Personal OS, without leaving your shell</h2>
+          </div>
           <p class="section__subtitle">
-            Personal OS TUI is a keyboard-first terminal app for all six modules, built on OpenTUI + React.
-            It talks directly to your Turso database, so a terminal session and the desktop app always see the same rows.
+            Personal OS TUI is a keyboard-first terminal app for all six modules built with OpenTUI and React. It connects directly to your Turso database so desktop and terminal stay in sync.
           </p>
         </header>
 
-        <figure class="terminal__frame reveal">
-          <img
-            class="terminal__image"
-            id="tui-image"
-            src="assets/screenshots/tui/dashboard.png"
-            alt="Personal OS TUI dashboard showing in-progress tasks, notes, saved links, active projects, and recent activity"
-          />
-          <figcaption class="terminal__caption" id="tui-caption">
-            Dashboard - tasks, notes, links, and projects in one terminal view
+        <div class="showcase__tabs reveal" id="tui-thumbs" role="tablist" aria-label="Terminal modules">
+          <button class="tab-pill is-active" type="button" role="tab" aria-selected="true" data-title="pos — Dashboard" data-src="assets/screenshots/tui/dashboard.png" data-alt="Personal OS TUI dashboard with in-progress tasks, notes, saved links, active projects, and recent activity" data-caption="Dashboard — tasks, notes, links, and projects in one terminal view">
+            Dashboard
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="pos — Todo" data-src="assets/screenshots/tui/todo.png" data-alt="Personal OS TUI Todo Kanban board with vim-style navigation" data-caption="Todo — Kanban board with vim-style motions and quick status cycling">
+            Todo
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="pos — Save Links" data-src="assets/screenshots/tui/save-links.png" data-alt="Personal OS TUI Save Links screen with searchable tagged bookmarks" data-caption="Save Links — searchable bookmarks with tags">
+            Save Links
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="pos — Project Planner" data-src="assets/screenshots/tui/project-planner.png" data-alt="Personal OS TUI Project Planner Gantt timeline with phases and resources" data-caption="Project Planner — Gantt timeline with phases, resources, and Jira links">
+            Project Planner
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="pos — Work Log" data-src="assets/screenshots/tui/work-log.png" data-alt="Personal OS TUI Work Log grouped by week with date filters" data-caption="Work Log — completed work grouped by week with date filters">
+            Work Log
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="pos — Notes" data-src="assets/screenshots/tui/note-taking.png" data-alt="Personal OS TUI Notes editor with Markdown preview" data-caption="Notes — Markdown editing with live preview and export">
+            Notes
+          </button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-title="pos — Command Palette" data-src="assets/screenshots/tui/command-prompt.png" data-alt="Personal OS TUI command palette listing navigation and theme commands" data-caption="Command palette — jump anywhere, cycle themes, and run commands">
+            Command Palette
+          </button>
+        </div>
+
+        <figure class="window-frame window-frame--terminal reveal">
+          <div class="window-frame__body window-frame__body--flush">
+            <img
+              class="window-frame__image window-frame__image--natural"
+              id="tui-image"
+              src="assets/screenshots/tui/dashboard.png"
+              alt="Personal OS TUI dashboard showing in-progress tasks, notes, saved links, active projects, and recent activity"
+            />
+          </div>
+          <figcaption class="window-frame__caption" id="tui-caption">
+            Dashboard — tasks, notes, links, and projects in one terminal view
           </figcaption>
         </figure>
 
-        <div class="screenshots__thumbs reveal" id="tui-thumbs">
-          <button class="screenshots__thumb is-active" type="button" data-src="assets/screenshots/tui/dashboard.png" data-alt="Personal OS TUI dashboard with in-progress tasks, notes, saved links, active projects, and recent activity" data-caption="Dashboard - tasks, notes, links, and projects in one terminal view">
-            <img src="assets/screenshots/tui/dashboard.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/tui/todo.png" data-alt="Personal OS TUI Todo Kanban board with vim-style navigation" data-caption="Todo - Kanban board with vim-style motions and quick status cycling">
-            <img src="assets/screenshots/tui/todo.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/tui/save-links.png" data-alt="Personal OS TUI Save Links screen with searchable tagged bookmarks" data-caption="Save Links - searchable bookmarks with tags">
-            <img src="assets/screenshots/tui/save-links.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/tui/project-planner.png" data-alt="Personal OS TUI Project Planner Gantt timeline with phases and resources" data-caption="Project Planner - Gantt timeline with phases, resources, and Jira links">
-            <img src="assets/screenshots/tui/project-planner.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/tui/work-log.png" data-alt="Personal OS TUI Work Log grouped by week with date filters" data-caption="Work Log - completed work grouped by week with date filters">
-            <img src="assets/screenshots/tui/work-log.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/tui/note-taking.png" data-alt="Personal OS TUI Notes editor with Markdown preview" data-caption="Notes - Markdown editing with live preview and export">
-            <img src="assets/screenshots/tui/note-taking.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-          <button class="screenshots__thumb" type="button" data-src="assets/screenshots/tui/command-prompt.png" data-alt="Personal OS TUI command palette listing navigation and theme commands" data-caption="Command palette - jump anywhere, cycle themes, and run commands">
-            <img src="assets/screenshots/tui/command-prompt.png" alt="" width="120" height="75" loading="lazy" />
-          </button>
-        </div>
-
-        <div class="terminal__grid">
-          <article class="terminal__card reveal">
-            <div class="terminal__card-icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" />
-              </svg>
-            </div>
-            <h3 class="terminal__card-title">One shared database</h3>
-            <p class="terminal__card-text">
-              The TUI reads and writes the same Turso (libSQL) database as the desktop app. No exports, no second copy, no stale rows.
-            </p>
-          </article>
-
-          <article class="terminal__card reveal">
-            <div class="terminal__card-icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01" /><path d="M10 10h.01" /><path d="M14 10h.01" /><path d="M18 10h.01" /><path d="M8 14h8" />
-              </svg>
-            </div>
-            <h3 class="terminal__card-title">Keyboard-first by design</h3>
-            <p class="terminal__card-text">
-              Vim-style motions, per-screen keys, a command palette, and a theme picker. Mouse is optional - everything is reachable from the keyboard.
-            </p>
-          </article>
-
-          <article class="terminal__card reveal">
-            <div class="terminal__card-icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m4 17 6-6-6-6" /><path d="M12 19h8" />
-              </svg>
-            </div>
-            <h3 class="terminal__card-title">OpenTUI + React</h3>
-            <p class="terminal__card-text">
-              A modern terminal UI written in TypeScript on Node 26+, running on macOS, Linux, and Windows, and degrading cleanly on 256-color terminals.
-            </p>
-          </article>
-        </div>
-
         <div class="terminal__install reveal">
-          <div class="terminal__window">
-            <div class="terminal__window-bar">
-              <span class="terminal__window-dot terminal__window-dot--red" aria-hidden="true"></span>
-              <span class="terminal__window-dot terminal__window-dot--yellow" aria-hidden="true"></span>
-              <span class="terminal__window-dot terminal__window-dot--green" aria-hidden="true"></span>
-              <span class="terminal__window-title">shell</span>
-              <button class="terminal__window-copy" id="copy-install" type="button" aria-label="Copy install commands to clipboard">
-                <svg class="terminal__window-copy-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <div class="code-window">
+            <div class="code-window__bar">
+              <div class="window-frame__dots" aria-hidden="true">
+                <span class="window-frame__dot window-frame__dot--red"></span>
+                <span class="window-frame__dot window-frame__dot--yellow"></span>
+                <span class="window-frame__dot window-frame__dot--green"></span>
+              </div>
+              <span class="code-window__title">terminal</span>
+              <button class="code-window__copy" id="copy-install" type="button" aria-label="Copy install commands to clipboard">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                 </svg>
-                <span class="terminal__window-copy-text">Copy</span>
+                <span class="code-window__copy-text">Copy</span>
               </button>
             </div>
-            <pre class="terminal__code"><code><span class="terminal__prompt">$</span> npm install -g @im4all/personal-os-tui
-<span class="terminal__prompt">$</span> pos</code></pre>
+            <pre class="code-window__pre"><code><span class="code-window__prompt">$</span> npm install -g @im4all/personal-os-tui
+<span class="code-window__prompt">$</span> pos</code></pre>
           </div>
 
           <div class="terminal__install-notes">
+            <h3 class="terminal__install-title">Keyboard-first, shared database</h3>
             <p class="terminal__install-text">
-              Requires Node.js 26.4+ and a Turso database. On first run, Setup collects your database URL and auth token; you can also pass them per session with <code>POS_TURSO_URL</code> and <code>POS_TURSO_TOKEN</code>.
+              Requires Node.js 26.4+ and a Turso database. First run prompts for your database URL and token, or pass <code>POS_TURSO_URL</code> and <code>POS_TURSO_TOKEN</code> per session. Vim motions, command palette, and 256-color fallback included.
             </p>
             <div class="terminal__install-actions">
               <a class="button button--primary" href="https://github.com/im4aLL/personal-os-tui" target="_blank" rel="noopener noreferrer">
-                <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.66.41.36.77 1.05.77 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-                </svg>
                 View terminal app
               </a>
-              <a class="button button--ghost" href="https://github.com/im4aLL/personal-os-tui#readme" target="_blank" rel="noopener noreferrer">
+              <a class="button button--secondary" href="https://github.com/im4aLL/personal-os-tui#readme" target="_blank" rel="noopener noreferrer">
                 Read the docs
               </a>
             </div>
@@ -483,120 +514,104 @@
 
     <section class="mobile section" id="mobile">
       <div class="container">
-        <header class="section__header reveal">
-          <p class="section__eyebrow">Mobile app</p>
-          <h2 class="section__title">The same Personal OS, in your pocket</h2>
-          <p class="section__subtitle">
-            Personal OS Mobile is a Flutter app for Android and iOS that covers the same six modules.
-            It keeps a local SQLite database and, when you want, syncs with the same Turso database as the desktop and terminal apps.
-          </p>
-        </header>
-
-        <div class="mobile__grid">
-          <article class="mobile__card reveal">
-            <div class="mobile__card-icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" />
-              </svg>
+        <div class="mobile__panel reveal">
+          <div class="mobile__intro">
+            <p class="section__eyebrow">Mobile client</p>
+            <h2 class="section__title">Take Personal OS in your pocket</h2>
+            <p class="section__subtitle">
+              A Flutter app for Android and iOS covering all six modules. Keeps a local Drift/SQLite database offline and optionally syncs with the exact same Turso database as desktop and terminal.
+            </p>
+            <div class="mobile__actions">
+              <a class="button button--primary" href="https://github.com/im4aLL/personal-os-flutter/releases" target="_blank" rel="noopener noreferrer">
+                <svg class="button__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" />
+                </svg>
+                Download Android APK
+              </a>
+              <a class="button button--secondary" href="https://github.com/im4aLL/personal-os-flutter" target="_blank" rel="noopener noreferrer">
+                Build for iOS on GitHub
+              </a>
             </div>
-            <h3 class="mobile__card-title">Android and iOS</h3>
-            <p class="mobile__card-text">
-              Install the universal APK on Android, or build the iOS app yourself from source with Flutter - no app store required.
-            </p>
-          </article>
-
-          <article class="mobile__card reveal">
-            <div class="mobile__card-icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" />
-              </svg>
-            </div>
-            <h3 class="mobile__card-title">Offline-first SQLite</h3>
-            <p class="mobile__card-text">
-              A local drift/SQLite database is the source of truth, so the app works fully without a network, an account, or a server.
-            </p>
-          </article>
-
-          <article class="mobile__card reveal">
-            <div class="mobile__card-icon">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" />
-              </svg>
-            </div>
-            <h3 class="mobile__card-title">One shared database</h3>
-            <p class="mobile__card-text">
-              Optional Turso sync touches the same rows as the desktop and terminal clients, converging with last-write-wins on each device.
-            </p>
-          </article>
-        </div>
-
-        <div class="mobile__download reveal">
-          <div class="mobile__download-intro">
-            <h3 class="mobile__download-title">Get it on your phone</h3>
-            <p class="mobile__download-text">
-              Download the universal Android APK from the releases page, or clone the repository and build the iOS app with Flutter and Xcode.
-              Both share the same Turso schema as the desktop and terminal apps.
-            </p>
           </div>
-          <div class="mobile__download-actions">
-            <a class="button button--primary" href="https://github.com/im4aLL/personal-os-flutter/releases" target="_blank" rel="noopener noreferrer">
-              <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" />
-              </svg>
-              Download APK
-            </a>
-            <a class="button button--ghost" href="https://github.com/im4aLL/personal-os-flutter" target="_blank" rel="noopener noreferrer">
-              <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.66.41.36.77 1.05.77 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-              </svg>
-              Build for iOS
-            </a>
+
+          <div class="mobile__pillars">
+            <article class="pillar">
+              <h3 class="pillar__title">Android &amp; iOS</h3>
+              <p class="pillar__text">Install the universal APK directly on Android, or build for iOS from source with Flutter and Xcode — no app store gatekeeping.</p>
+            </article>
+            <article class="pillar">
+              <h3 class="pillar__title">Offline-first SQLite</h3>
+              <p class="pillar__text">Local Drift/SQLite is the source of truth so notes, tasks, and links stay instant on flights and spotty networks.</p>
+            </article>
+            <article class="pillar">
+              <h3 class="pillar__title">One shared schema</h3>
+              <p class="pillar__text">Optional Turso sync reads and writes the same rows as desktop and terminal, converging cleanly with last-write-wins.</p>
+            </article>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="tech section" id="tech">
+    <section class="tech section section--band" id="tech">
       <div class="container">
-        <header class="section__header reveal">
-          <p class="section__eyebrow">Tech stack</p>
-          <h2 class="section__title">Modern, lightweight, and honest about it</h2>
-          <p class="section__subtitle">A small, proven stack chosen for speed and longevity.</p>
+        <header class="section__header section__header--split reveal">
+          <div>
+            <p class="section__eyebrow">Tech stack &amp; release</p>
+            <h2 class="section__title">Small, proven tools chosen for speed</h2>
+          </div>
+          <p class="section__subtitle">
+            Native desktop performance without Electron bloat — under 10 MB to download and lighter than a single browser tab.
+          </p>
         </header>
 
         <div class="tech__grid">
           <div class="tech-card reveal">
             <span class="tech-card__name">Tauri v2</span>
-            <span class="tech-card__role">Rust-powered desktop shell</span>
+            <span class="tech-card__role">Rust desktop shell</span>
           </div>
           <div class="tech-card reveal">
             <span class="tech-card__name">React 19</span>
-            <span class="tech-card__role">Component-driven UI</span>
+            <span class="tech-card__role">Component UI</span>
           </div>
           <div class="tech-card reveal">
             <span class="tech-card__name">TypeScript</span>
-            <span class="tech-card__role">Type-safe end to end</span>
+            <span class="tech-card__role">Strict end-to-end types</span>
           </div>
           <div class="tech-card reveal">
             <span class="tech-card__name">Tailwind CSS v4</span>
-            <span class="tech-card__role">Utility-first styling</span>
+            <span class="tech-card__role">Design tokens &amp; themes</span>
           </div>
           <div class="tech-card reveal">
-            <span class="tech-card__name">Flutter</span>
-            <span class="tech-card__role">Mobile app framework</span>
+            <span class="tech-card__name">OpenTUI</span>
+            <span class="tech-card__role">Terminal interface</span>
           </div>
           <div class="tech-card reveal">
-            <span class="tech-card__name">Dart</span>
-            <span class="tech-card__role">Mobile app language</span>
+            <span class="tech-card__name">Flutter &amp; Dart</span>
+            <span class="tech-card__role">Android &amp; iOS client</span>
           </div>
           <div class="tech-card reveal">
             <span class="tech-card__name">SQLite</span>
-            <span class="tech-card__role">Local-first database</span>
+            <span class="tech-card__role">Local-first storage</span>
           </div>
           <div class="tech-card reveal">
             <span class="tech-card__name">Turso</span>
-            <span class="tech-card__role">Optional cloud sync</span>
+            <span class="tech-card__role">Optional libSQL sync</span>
           </div>
+        </div>
+
+        <div class="release-strip reveal" id="whats-new">
+          <div class="release-strip__head">
+            <span class="release-strip__tag">v1.6.0 Highlights</span>
+            <a class="release-strip__link" href="https://github.com/im4aLL/personal-os/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
+              Read full changelog &rarr;
+            </a>
+          </div>
+          <ul class="release-strip__list">
+            <li>10 built-in color themes including Merino Dark, Cobalt Foundry, and Misty Forest</li>
+            <li>Redesigned fluid Dashboard with In Progress tasks prioritized</li>
+            <li>Deletion tombstones &amp; throttled note autosave for rock-solid cloud sync</li>
+            <li>New &amp; updated todos jump to the top, plus SSRF &amp; export path hardening</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -605,19 +620,18 @@
       <div class="container">
         <div class="cta__banner reveal">
           <h2 class="cta__title">Ready to run your own Personal OS?</h2>
-          <p class="cta__text">Get the desktop app for macOS, Windows, or Linux, run it in your terminal, or take it with you on Android and iOS. No sign-up. Just install and go.</p>
+          <p class="cta__text">
+            Install the desktop app on macOS, Windows, or Linux, launch the terminal TUI, or grab the mobile APK. Free, open source, and MIT licensed.
+          </p>
           <div class="cta__actions">
             <a class="button button--primary button--lg" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">
-              <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="button__icon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" />
               </svg>
-              Get Personal OS
+              Download v1.6.0
             </a>
-            <a class="button button--ghost button--lg" href="https://github.com/im4aLL/personal-os" target="_blank" rel="noopener noreferrer">
-              <svg class="button__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.66.41.36.77 1.05.77 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-              </svg>
-              View on GitHub
+            <a class="button button--secondary button--lg" href="https://github.com/im4aLL/personal-os" target="_blank" rel="noopener noreferrer">
+              Star on GitHub
             </a>
           </div>
         </div>
@@ -627,29 +641,22 @@
 
   <footer class="footer">
     <div class="container footer__inner">
-      <div class="footer__top">
-        <div class="footer__brand">
-          <img class="footer__brand-img" src="assets/logo.png" alt="" width="28" height="28" />
-          <div class="footer__brand-text">
-            <span class="footer__brand-name">Personal OS</span>
-            <span class="footer__brand-tagline">Your personal operating system</span>
-          </div>
-        </div>
-
-        <nav class="footer__nav" aria-label="Footer">
-          <a class="footer__link" href="#features">Features</a>
-          <a class="footer__link" href="#screenshots">Screenshots</a>
-          <a class="footer__link" href="#local-first">Local-first</a>
-          <a class="footer__link" href="#terminal">Terminal</a>
-          <a class="footer__link" href="#mobile">Mobile</a>
-          <a class="footer__link" href="https://github.com/im4aLL/personal-os-tui" target="_blank" rel="noopener noreferrer">Terminal on GitHub</a>
-          <a class="footer__link" href="https://github.com/im4aLL/personal-os-flutter" target="_blank" rel="noopener noreferrer">Mobile on GitHub</a>
-          <a class="footer__link" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">Download</a>
-          <a class="footer__link" href="https://github.com/im4aLL/personal-os" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </nav>
+      <div class="footer__brand">
+        <img class="footer__brand-img" src="assets/logo.png" alt="" width="24" height="24" />
+        <span class="footer__brand-name">Personal OS</span>
+        <span class="footer__copy">&copy; <span id="footer-year">2026</span> Md Habibullah Al Hadi</span>
       </div>
 
-      <p class="footer__copy">&copy; <span id="footer-year">2026</span> Md Habibullah Al Hadi. All rights reserved.</p>
+      <nav class="footer__nav" aria-label="Footer">
+        <a class="footer__link" href="#screenshots">Preview</a>
+        <a class="footer__link" href="#features">Modules</a>
+        <a class="footer__link" href="#themes">Themes</a>
+        <a class="footer__link" href="#local-first">Local-first</a>
+        <a class="footer__link" href="https://github.com/im4aLL/personal-os-tui" target="_blank" rel="noopener noreferrer">Terminal</a>
+        <a class="footer__link" href="https://github.com/im4aLL/personal-os-flutter" target="_blank" rel="noopener noreferrer">Mobile</a>
+        <a class="footer__link" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a class="footer__link" href="https://github.com/im4aLL/personal-os" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
     </div>
   </footer>
 
@@ -658,7 +665,7 @@
     <div class="palette__dialog" id="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="palette-title">
       <h2 class="visually-hidden" id="palette-title">Command palette</h2>
       <div class="palette__search">
-        <svg class="palette__search-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="palette__search-icon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
         </svg>
         <input
@@ -674,21 +681,21 @@
           autocorrect="off"
           autocapitalize="off"
           spellcheck="false"
-          placeholder="Type a command or search..."
+          placeholder="Jump to a section or run a command..."
         />
-        <kbd class="palette__kbd">esc</kbd>
+        <kbd class="kbd">esc</kbd>
       </div>
       <ul class="palette__list" id="palette-list" role="listbox" aria-label="Commands"></ul>
       <div class="palette__footer">
-        <span class="palette__hint"><kbd class="palette__kbd">&uarr;</kbd><kbd class="palette__kbd">&darr;</kbd> Navigate</span>
-        <span class="palette__hint"><kbd class="palette__kbd">&crarr;</kbd> Select</span>
-        <span class="palette__hint"><kbd class="palette__kbd">esc</kbd> Close</span>
+        <span class="palette__hint"><kbd class="kbd">&uarr;</kbd><kbd class="kbd">&darr;</kbd> Navigate</span>
+        <span class="palette__hint"><kbd class="kbd">&crarr;</kbd> Select</span>
+        <span class="palette__hint"><kbd class="kbd">esc</kbd> Close</span>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=1.5.2"></script>
+  <script src="script.js?v=1.6.0"></script>
 </body>
 </html>
