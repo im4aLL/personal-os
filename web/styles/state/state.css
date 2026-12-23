@@ -1,0 +1,139 @@
+/* Open state for the mobile navigation panel */
+.header__nav.is--open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  position: absolute;
+  inset-block-start: var(--header-height);
+  inset-inline: 0;
+  padding: var(--space-2) var(--container-gutter) var(--space-5);
+  border-block-end: 1px solid var(--border-default);
+  background-color: var(--surface-band);
+}
+
+@media (min-width: 64rem) {
+  .header__nav.is--open {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    border-block-end: 0;
+    background-color: transparent;
+  }
+}
+
+/* Selected tabs */
+.tabs__tab.is--active {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--ink-primary);
+}
+
+/* Selected theme swatch */
+.themes__swatch.is--active {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-soft);
+  color: var(--ink-primary);
+}
+
+.themes__swatch.is--active .themes__swatch-dot {
+  box-shadow: 0 0 0 2px var(--accent-border);
+}
+
+.themes__preview-nav-item.is--active {
+  background-color: var(--tp-accent, var(--accent-solid));
+  color: var(--tp-bg, var(--surface-canvas));
+}
+
+/* Hidden and visible utility states */
+.is--hidden {
+  display: none;
+}
+
+/* Copied feedback on the install command */
+.code-window__copy.is--copied {
+  border-color: var(--code-success);
+  color: var(--code-success);
+}
+
+/* Loading button */
+.button.is--loading {
+  cursor: progress;
+  opacity: 0.78;
+}
+
+.button.is--loading::after {
+  content: "";
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 2px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: state-spin 700ms linear infinite;
+}
+
+@keyframes state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Error state for form fields */
+.field.has--error .field__input,
+.field.has--error .field__select,
+.field.has--error .field__textarea {
+  border-color: var(--danger-border);
+}
+
+.field.has--error .field__help {
+  color: var(--danger);
+}
+
+/* Palette item selection */
+.palette__item.is--active {
+  background-color: var(--accent-soft);
+  color: var(--ink-primary);
+}
+
+/* Toast visibility */
+.toast.is--visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Focus styles for interactive chrome */
+.tabs__tab:focus-visible,
+.themes__swatch:focus-visible,
+.code-window__copy:focus-visible,
+.palette__item:focus-visible,
+.button:focus-visible,
+.theme-toggle:focus-visible,
+.header__link:focus-visible,
+.header__command:focus-visible,
+.header__burger:focus-visible,
+.footer__link:focus-visible,
+.field__input:focus-visible,
+.field__select:focus-visible,
+.field__textarea:focus-visible,
+.field__check:focus-visible,
+.field__range:focus-visible,
+.palette__input:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .layout-reveal {
+    animation: none !important;
+  }
+}

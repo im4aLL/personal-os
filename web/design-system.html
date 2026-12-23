@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal OS Design System</title>
+  <meta name="description" content="Standalone design system showcase for the Personal OS product site." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/showcase/ds-showcase.css" />
+</head>
+<body>
+  <a class="layout-skip-link" href="#ds-main">Skip to design system</a>
+
+  <!-- ds-header -->
+  <header class="ds-header">
+    <div class="layout-container ds-header__inner">
+      <p class="ds-header__title">Personal OS Design System</p>
+      <nav class="ds-header__nav" aria-label="Design system sections">
+        <a class="ds-header__link" href="#ds-art-direction">Hero</a>
+        <a class="ds-header__link" href="#ds-foundations">Foundations</a>
+        <a class="ds-header__link" href="#ds-layout">Layout</a>
+        <a class="ds-header__link" href="#ds-core">Core</a>
+        <a class="ds-header__link" href="#ds-composite">Composite</a>
+        <a class="ds-header__link" href="#ds-theme-preview">Themes</a>
+      </nav>
+      <div class="ds-header__actions">
+        <button class="theme-toggle js-ds-theme-toggle" type="button" aria-label="Toggle color theme" aria-pressed="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path><path d="M12 3l0 18"></path><path d="M12 9l4.65 -4.65"></path><path d="M12 14.3l7.37 -7.37"></path><path d="M12 19.6l8.85 -8.85"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <!-- ds-header -->
+
+  <main id="ds-main">
+    <!-- ds-art-direction -->
+    <section class="ds-art-direction" id="ds-art-direction" aria-label="Hero specimen">
+      <div class="hero">
+        <div class="layout-container hero__inner">
+          <h1 class="hero__title">Your whole workday, <span class="hero__title-muted">on your disk.</span></h1>
+          <p class="hero__summary">Tasks, notes, links, logs, and timelines in one local-first app for desktop, terminal, and mobile. No accounts. Optional sync.</p>
+          <div class="hero__actions">
+            <a class="button button--primary button--lg" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">
+              <svg class="button__icon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" />
+              </svg>
+              Download for desktop
+            </a>
+            <a class="button button--secondary button--lg" href="https://github.com/im4aLL/personal-os" target="_blank" rel="noopener noreferrer">
+              <svg class="button__icon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.66.41.36.77 1.05.77 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+              View on GitHub
+            </a>
+          </div>
+          <p class="hero__platforms">macOS, Windows &amp; Linux / <a href="#ds-art-direction">Terminal TUI</a> / <a href="#ds-art-direction">Mobile app</a></p>
+          <div class="hero__stage">
+            <figure class="window-frame">
+              <div class="window-frame__body">
+                <img class="window-frame__image" src="assets/screenshots/dashboard.png" alt="Personal OS dashboard showing in-progress tasks, active projects, recent work, notes, and saved links" width="3644" height="2256" />
+              </div>
+              <figcaption class="window-frame__caption">Dashboard - fluid overview of tasks, projects, recent work, notes, and saved links.</figcaption>
+            </figure>
+          </div>
+          <dl class="metrics hero__metrics" aria-label="Personal OS key facts">
+            <div class="metrics__item">
+              <dt class="metrics__label">Core modules</dt>
+              <dd class="metrics__value">6</dd>
+            </div>
+            <div class="metrics__item">
+              <dt class="metrics__label">Desktop binary</dt>
+              <dd class="metrics__value">&lt;10 MB</dd>
+            </div>
+            <div class="metrics__item">
+              <dt class="metrics__label">Built-in themes</dt>
+              <dd class="metrics__value">10</dd>
+            </div>
+            <div class="metrics__item">
+              <dt class="metrics__label">Local-first data</dt>
+              <dd class="metrics__value">100%</dd>
+            </div>
+            <div class="metrics__item">
+              <dt class="metrics__label">Accounts required</dt>
+              <dd class="metrics__value">0</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+    <!-- ds-art-direction -->
+
+    <!-- ds-section -->
+    <section class="ds-section" id="ds-foundations">
+      <div class="layout-container">
+        <div class="ds-section__head">
+          <h2 class="ds-section__title">Tokens and foundations</h2>
+          <p class="ds-section__lead">Obsidian and graphite surfaces with one cobalt accent. Every color, face, size, and corner reads from custom properties, and both themes share the same semantic names.</p>
+        </div>
+
+        <div class="ds-layout-stack">
+          <div class="ds-panel">
+            <p class="ds-panel__title">Surface and ink swatches</p>
+            <div class="ds-swatches">
+              <div class="ds-swatch ds-swatch--canvas">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--surface-canvas</code><span class="ds-swatch__use">Page canvas</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--band">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--surface-band</code><span class="ds-swatch__use">Alternate bands</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--raised">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--surface-raised</code><span class="ds-swatch__use">Panels and bars</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--raised-2">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--surface-raised-2</code><span class="ds-swatch__use">Nested surfaces</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--ink-primary">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--ink-primary</code><span class="ds-swatch__use">Headings and body</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--ink-secondary">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--ink-secondary</code><span class="ds-swatch__use">Supporting copy</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--ink-muted">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--ink-muted</code><span class="ds-swatch__use">Metadata and hints</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--border">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--border-default</code><span class="ds-swatch__use">Hairline dividers</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--accent">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--accent-primary</code><span class="ds-swatch__use">Links and icons</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--accent-solid">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--accent-solid</code><span class="ds-swatch__use">Primary actions</span></div>
+              </div>
+              <div class="ds-swatch ds-swatch--inverse">
+                <div class="ds-swatch__chip"></div>
+                <div class="ds-swatch__meta"><code class="ds-swatch__name">--surface-inverse</code><span class="ds-swatch__use">Inverted chapters</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Typography scale</p>
+            <div class="ds-type">
+              <div class="ds-type__row">
+                <span class="ds-type__meta">--text-display / Instrument Sans 400</span>
+                <span class="ds-type__sample ds-type__sample--display">On your disk.</span>
+              </div>
+              <div class="ds-type__row">
+                <span class="ds-type__meta">--text-3xl / section title</span>
+                <span class="ds-type__sample ds-type__sample--h2">Ten palettes, tuned for long sessions</span>
+              </div>
+              <div class="ds-type__row">
+                <span class="ds-type__meta">--text-xl / card and row title</span>
+                <span class="ds-type__sample ds-type__sample--h3">Project Planner</span>
+              </div>
+              <div class="ds-type__row">
+                <span class="ds-type__meta">--text-base / body measure 62ch</span>
+                <span class="ds-type__sample ds-type__sample--body">Personal OS keeps tasks, notes, saved links, work logs, and project timelines in one local SQLite file. No accounts. No forced cloud.</span>
+              </div>
+              <div class="ds-type__row">
+                <span class="ds-type__meta">--text-sm / metadata</span>
+                <span class="ds-type__sample ds-type__sample--small">macOS, Windows &amp; Linux / Terminal TUI / Mobile app</span>
+              </div>
+              <div class="ds-type__row">
+                <span class="ds-type__meta">--font-mono / code and keyboard hints</span>
+                <span class="ds-type__sample ds-type__sample--mono">personal-os-local.db</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Spacing scale</p>
+            <div class="ds-spacing">
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-1</span><span class="ds-spacing__bar ds-spacing--1"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-2</span><span class="ds-spacing__bar ds-spacing--2"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-3</span><span class="ds-spacing__bar ds-spacing--3"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-4</span><span class="ds-spacing__bar ds-spacing--4"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-6</span><span class="ds-spacing__bar ds-spacing--6"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-8</span><span class="ds-spacing__bar ds-spacing--8"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-12</span><span class="ds-spacing__bar ds-spacing--12"></span></div>
+              <div class="ds-spacing__row"><span class="ds-spacing__meta">--space-16</span><span class="ds-spacing__bar ds-spacing--16"></span></div>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Radii, hairlines, and elevation</p>
+            <div class="ds-radii">
+              <div class="ds-radii__item"><span class="ds-radii__sample ds-radius--xs"></span><span>--radius-xs 2px</span></div>
+              <div class="ds-radii__item"><span class="ds-radii__sample ds-radius--sm"></span><span>--radius-sm 4px</span></div>
+              <div class="ds-radii__item"><span class="ds-radii__sample ds-radius--md"></span><span>--radius-md 6px</span></div>
+            </div>
+            <div class="ds-elevation">
+              <div class="ds-elevation__item"><span class="ds-elevation__surface"></span><span>--shadow-sm / raised hairline</span></div>
+              <div class="ds-elevation__item ds-elevation--raised"><span class="ds-elevation__surface"></span><span>--shadow-raised / product frames</span></div>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Motion and easing</p>
+            <div class="ds-motion">
+              <span class="ds-motion__chip">Hover to preview lift</span>
+              <p class="ds-motion__note">140ms for state changes, 240ms for transforms, both on the same deceleration curve. Scroll reveals use view timelines and disable under reduced motion.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ds-section -->
+
+    <!-- ds-section -->
+    <section class="ds-section" id="ds-layout">
+      <div class="layout-container">
+        <div class="ds-section__head">
+          <h2 class="ds-section__title">Layout primitives</h2>
+          <p class="ds-section__lead">A 90rem container rail with fluid gutters, 5/7 asymmetric splits, and a six-column guide grid for alignment checks at 1440px and 390px.</p>
+        </div>
+        <div class="ds-layout-stack">
+          <div class="ds-panel">
+            <p class="ds-panel__title">layout-container / 90rem rails</p>
+            <div class="ds-guide-grid">
+              <div class="ds-guide ds-guide--span-6">12 column track</div>
+              <div class="ds-guide ds-guide--span-2">4</div>
+              <div class="ds-guide ds-guide--span-2">4</div>
+              <div class="ds-guide ds-guide--span-2">4</div>
+              <div class="ds-guide ds-guide--span-3">6</div>
+              <div class="ds-guide ds-guide--span-3">6</div>
+            </div>
+          </div>
+          <div class="ds-panel">
+            <p class="ds-panel__title">layout-grid / layout-row / layout-stack</p>
+            <div class="ds-layout-stack">
+              <div class="layout-grid">
+                <div class="ds-guide">Tile</div>
+                <div class="ds-guide">Tile</div>
+                <div class="ds-guide">Tile</div>
+                <div class="ds-guide">Tile</div>
+              </div>
+              <div class="layout-row">
+                <span class="badge">Local mode</span>
+                <span class="kbd">Ctrl K</span>
+                <span class="badge badge--accent">Ten themes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ds-section -->
+
+    <!-- ds-section -->
+    <section class="ds-section" id="ds-core">
+      <div class="layout-container">
+        <div class="ds-section__head">
+          <h2 class="ds-section__title">Core modules and states</h2>
+          <p class="ds-section__lead">Buttons, links, badges, keyboard hints, and form controls reset native browser chrome and show default, hover, focus-visible, loading, disabled, and error states.</p>
+        </div>
+        <div class="ds-layout-stack">
+          <div class="ds-panel">
+            <p class="ds-panel__title">Buttons / default, loading, disabled, sizes</p>
+            <div class="ds-state-rows">
+              <div class="ds-state-row">
+                <span class="ds-state-row__label">default</span>
+                <button class="button button--primary" type="button">Download for desktop</button>
+                <button class="button button--secondary" type="button">View on GitHub</button>
+                <button class="button button--ghost" type="button">Skip for now</button>
+              </div>
+              <div class="ds-state-row">
+                <span class="ds-state-row__label">loading</span>
+                <button class="button button--primary is--loading" type="button" disabled>Syncing</button>
+                <button class="button button--primary" type="button" disabled>Disabled</button>
+              </div>
+              <div class="ds-state-row">
+                <span class="ds-state-row__label">small</span>
+                <button class="button button--primary button--sm" type="button">Small primary</button>
+                <button class="button button--secondary button--sm" type="button">Small secondary</button>
+              </div>
+              <div class="ds-state-row">
+                <span class="ds-state-row__label">large</span>
+                <a class="button button--primary button--lg" href="#ds-core">Large primary</a>
+                <a class="button button--secondary button--lg" href="#ds-core">Large secondary</a>
+              </div>
+            </div>
+            <p class="ds-theme-panel__line">Inline link example: <a href="#ds-core">open the source repository</a></p>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Theme toggle and metadata</p>
+            <div class="layout-row">
+              <button class="theme-toggle js-ds-theme-toggle" type="button" aria-label="Toggle color theme" aria-pressed="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path><path d="M12 3l0 18"></path><path d="M12 9l4.65 -4.65"></path><path d="M12 14.3l7.37 -7.37"></path><path d="M12 19.6l8.85 -8.85"></path></svg>
+              </button>
+              <span class="badge">Local mode</span>
+              <span class="badge badge--accent">Ten themes</span>
+              <span class="badge badge--success">Synced</span>
+              <span class="kbd">Ctrl K</span>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Form controls</p>
+            <div class="ds-form-grid">
+              <div class="field">
+                <label class="field__label" for="ds-name">Workspace name</label>
+                <input class="field__input" id="ds-name" name="ds-name" type="text" placeholder="Personal OS" />
+                <p class="field__help">Shown in the window title and exported backups.</p>
+              </div>
+              <div class="field">
+                <label class="field__label" for="ds-sync">Sync mode</label>
+                <span class="field__select-wrap">
+                  <select class="field__select" id="ds-sync" name="ds-sync">
+                    <option>Local SQLite only</option>
+                    <option>Local SQLite and Turso sync</option>
+                  </select>
+                  <svg class="field__select-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                </span>
+                <p class="field__help">Cloud sync is optional and off by default.</p>
+              </div>
+              <div class="field">
+                <label class="field__label" for="ds-note">Quick note</label>
+                <textarea class="field__textarea" id="ds-note" name="ds-note" rows="3" placeholder="Draft a note..."></textarea>
+              </div>
+              <div class="field has--error">
+                <label class="field__label" for="ds-url">Database URL</label>
+                <input class="field__input" id="ds-url" name="ds-url" type="url" value="libsql://" />
+                <p class="field__help">Enter a full libsql:// or https:// Turso URL.</p>
+              </div>
+              <div class="field">
+                <span class="field__label">Preferences</span>
+                <label class="field__choice">
+                  <input class="field__check" type="checkbox" name="ds-remember" checked />
+                  <span class="field__choice-box" aria-hidden="true">
+                    <svg class="field__choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                  </span>
+                  <span>Remember this search</span>
+                </label>
+                <label class="field__choice">
+                  <input class="field__check" type="radio" name="ds-mode" checked />
+                  <span class="field__choice-box" aria-hidden="true"><span class="field__choice-dot"></span></span>
+                  <span>Match system theme</span>
+                </label>
+                <label class="field__choice">
+                  <input class="field__check" type="radio" name="ds-mode" />
+                  <span class="field__choice-box" aria-hidden="true"><span class="field__choice-dot"></span></span>
+                  <span>Always dark</span>
+                </label>
+              </div>
+              <div class="field">
+                <label class="field__label" for="ds-density">Interface density</label>
+                <input class="field__range" id="ds-density" name="ds-density" type="range" min="0" max="100" value="60" />
+                <p class="field__help">Comfortable at 60, compact at 100.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ds-section -->
+
+    <!-- ds-section -->
+    <section class="ds-section" id="ds-composite">
+      <div class="layout-container">
+        <div class="ds-section__head">
+          <h2 class="ds-section__title">Composite modules</h2>
+          <p class="ds-section__lead">The real header bar, a tabbed product canvas, open editorial capability rows, and the footer, assembled from the shared modules with realistic product copy.</p>
+        </div>
+        <div class="ds-layout-stack">
+          <div class="ds-panel">
+            <p class="ds-panel__title">Header / crisp hairline bar with matched action heights</p>
+            <div class="ds-nav-specimen">
+              <header class="header">
+                <div class="layout-container header__inner">
+                  <a class="header__brand" href="#ds-art-direction" aria-label="Personal OS home">
+                    <img class="header__brand-logo" src="assets/logo.png" alt="" width="26" height="26" />
+                    <span>Personal OS</span>
+                  </a>
+                  <nav class="header__nav" aria-label="Primary">
+                    <a class="header__nav-link" href="#ds-composite">Preview</a>
+                    <a class="header__nav-link" href="#ds-composite">Modules</a>
+                    <a class="header__nav-link" href="#ds-composite">Themes</a>
+                    <a class="header__nav-link" href="#ds-composite">Local-first</a>
+                    <a class="header__nav-link" href="#ds-composite">Terminal</a>
+                    <a class="header__nav-link" href="#ds-composite">Mobile</a>
+                  </nav>
+                  <div class="header__actions">
+                    <button class="header__command" type="button" aria-label="Open command palette">
+                      <svg class="header__command-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                      </svg>
+                      <span class="header__command-label">Search</span>
+                      <kbd class="kbd">Ctrl K</kbd>
+                    </button>
+                    <button class="theme-toggle" type="button" aria-label="Toggle color theme" aria-pressed="true">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path><path d="M12 3l0 18"></path><path d="M12 9l4.65 -4.65"></path><path d="M12 14.3l7.37 -7.37"></path><path d="M12 19.6l8.85 -8.85"></path></svg>
+                    </button>
+                    <a class="button button--primary button--sm header__cta" href="https://github.com/im4aLL/personal-os/releases" target="_blank" rel="noopener noreferrer">Download</a>
+                    <button class="header__burger" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+                      <span class="header__burger-line"></span>
+                      <span class="header__burger-line"></span>
+                      <span class="header__burger-line"></span>
+                    </button>
+                  </div>
+                </div>
+              </header>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Product canvas / module tabs and framed screenshot</p>
+            <div class="ds-preview-frame">
+              <div class="tabs" role="tablist" aria-label="Desktop module preview">
+                <button class="tabs__tab is--active" type="button" role="tab" aria-selected="true">Notes</button>
+                <button class="tabs__tab" type="button" role="tab" aria-selected="false">Notes preview</button>
+                <button class="tabs__tab" type="button" role="tab" aria-selected="false">Work Log</button>
+              </div>
+              <figure class="window-frame window-frame--compact">
+                <div class="window-frame__body">
+                  <img class="window-frame__image" src="assets/screenshots/notes-preview.png" alt="Personal OS Notes workspace with the Markdown editor and live preview side by side" width="3644" height="2256" loading="lazy" />
+                </div>
+                <figcaption class="window-frame__caption">Notes - Markdown editing with live preview, pinning, tags, and PDF export.</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Editorial capability rows / open hairline list</p>
+            <div class="ds-editorial-sample">
+              <ul class="features__list">
+                <li class="features__item">
+                  <span class="features__icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />
+                    </svg>
+                  </span>
+                  <div class="features__body">
+                    <h3 class="features__name">Notes</h3>
+                    <p class="features__text">Markdown editing with debounced auto-save, live preview, syntax-highlighted code blocks, pinning, privacy mode, and PDF or Markdown export.</p>
+                  </div>
+                </li>
+                <li class="features__item">
+                  <span class="features__icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+                    </svg>
+                  </span>
+                  <div class="features__body">
+                    <h3 class="features__name">Work Log</h3>
+                    <p class="features__text">Completed work grouped cleanly by week, with weekday dates, tags, descriptions, and fast date-range filtering for standups and reviews.</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ds-panel">
+            <p class="ds-panel__title">Footer specimen</p>
+            <footer class="footer">
+              <div class="layout-container footer__inner">
+                <div class="footer__brand">
+                  <img class="footer__brand-logo" src="assets/logo.png" alt="" width="24" height="24" />
+                  <span class="footer__brand-name">Personal OS</span>
+                  <span class="footer__copy">&copy; 2026 Md Habibullah Al Hadi</span>
+                </div>
+                <nav class="footer__nav" aria-label="Footer specimen">
+                  <a class="footer__link" href="#ds-art-direction">Preview</a>
+                  <a class="footer__link" href="#ds-composite">Modules</a>
+                  <a class="footer__link" href="#ds-theme-preview">Themes</a>
+                  <a class="footer__link" href="#ds-core">Local-first</a>
+                </nav>
+              </div>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ds-section -->
+
+    <!-- ds-section -->
+    <section class="ds-section" id="ds-theme-preview">
+      <div class="layout-container">
+        <div class="ds-section__head">
+          <h2 class="ds-section__title">Theme preview</h2>
+          <p class="ds-section__lead">The same semantic tokens resolve to obsidian and cobalt in dark mode and optical white with deeper cobalt in light mode. Toggle the page theme from the header icon.</p>
+        </div>
+        <div class="ds-theme-panels">
+          <div class="ds-theme-panel" data-theme="dark">
+            <div class="ds-theme-panel__head">
+              <span class="ds-theme-panel__title">Dark (default)</span>
+              <span class="badge badge--accent">Obsidian and cobalt</span>
+            </div>
+            <div class="ds-theme-panel__sample">
+              <p class="ds-theme-panel__line">Your whole workday, on your disk. No accounts. Optional Turso sync.</p>
+              <div class="ds-theme-panel__actions">
+                <button class="button button--primary" type="button">Download</button>
+                <button class="button button--secondary" type="button">View on GitHub</button>
+              </div>
+              <div class="layout-row">
+                <span class="kbd">Ctrl K</span>
+                <span class="badge">Local mode</span>
+              </div>
+            </div>
+          </div>
+          <div class="ds-theme-panel" data-theme="light">
+            <div class="ds-theme-panel__head">
+              <span class="ds-theme-panel__title">Light</span>
+              <span class="badge badge--accent">Optical white and cobalt</span>
+            </div>
+            <div class="ds-theme-panel__sample">
+              <p class="ds-theme-panel__line">Your whole workday, on your disk. No accounts. Optional Turso sync.</p>
+              <div class="ds-theme-panel__actions">
+                <button class="button button--primary" type="button">Download</button>
+                <button class="button button--secondary" type="button">View on GitHub</button>
+              </div>
+              <div class="layout-row">
+                <span class="kbd">Ctrl K</span>
+                <span class="badge">Local mode</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ds-section -->
+  </main>
+
+  <!-- ds-footer -->
+  <footer class="ds-footer">
+    <div class="layout-container ds-footer__inner">
+      <p class="ds-footer__text">Personal OS design system - obsidian and cobalt, architectural sharp geometry.</p>
+      <p class="ds-footer__text">Standalone showcase. Keep for reference or delete when no longer needed.</p>
+    </div>
+  </footer>
+  <!-- ds-footer -->
+
+  <script>
+    (function () {
+      "use strict";
+
+      var root = document.documentElement;
+      var toggles = document.querySelectorAll(".js-ds-theme-toggle");
+      var stored = null;
+
+      try {
+        stored = localStorage.getItem("personal-os-theme");
+      } catch (error) {
+        stored = null;
+      }
+
+      function applyTheme(theme) {
+        root.setAttribute("data-theme", theme);
+
+        toggles.forEach(function (button) {
+          button.setAttribute("aria-pressed", String(theme === "dark"));
+        });
+      }
+
+      applyTheme(stored === "light" || stored === "dark" ? stored : "dark");
+
+      toggles.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          applyTheme(next);
+
+          try {
+            localStorage.setItem("personal-os-theme", next);
+          } catch (error) {
+            return;
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

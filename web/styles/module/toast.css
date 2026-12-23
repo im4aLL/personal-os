@@ -1,0 +1,17 @@
+.toast {
+  position: fixed;
+  inset-inline-start: 50%;
+  inset-block-end: var(--space-6);
+  z-index: 120;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-raised);
+  color: var(--ink-primary);
+  font-size: var(--text-sm);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 1rem);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out), visibility var(--duration-base) var(--ease-out);
+}

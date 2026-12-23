@@ -1,0 +1,250 @@
+.themes {
+  padding-block: var(--section-space);
+  border-block: 1px solid var(--border-subtle);
+  background-color: var(--surface-band);
+}
+
+.themes__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.themes__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-2);
+}
+
+.themes__swatch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: stretch;
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+.themes__swatch:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+  transform: translateY(-1px);
+}
+
+.themes__swatch-name {
+  overflow-wrap: anywhere;
+}
+
+.themes__swatch-chip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  block-size: 1.5rem;
+  padding-inline: 0.375rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--swatch-sidebar, var(--surface-raised)) 0 32%, var(--swatch-bg, var(--surface-raised-2)) 32% 100%);
+}
+
+.themes__swatch-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--swatch-accent, var(--accent-primary));
+}
+
+.themes__preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--tp-bg, var(--surface-canvas));
+  color: var(--tp-text, var(--ink-primary));
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.themes__preview-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-block-end: 1px solid var(--tp-border, var(--border-subtle));
+  background-color: var(--tp-sidebar, var(--surface-band));
+}
+
+.themes__preview-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.themes__preview-brand-mark {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: var(--radius-xs);
+  background-color: var(--tp-accent, var(--accent-solid));
+}
+
+.themes__preview-brand-name {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--tp-text, var(--ink-primary));
+}
+
+.themes__preview-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.themes__preview-nav-item {
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-xs);
+  color: var(--tp-muted, var(--ink-muted));
+  font-size: var(--text-xs);
+}
+
+.themes__preview-label {
+  align-self: flex-start;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--tp-border, var(--border-default));
+  border-radius: var(--radius-xs);
+  color: var(--tp-text, var(--ink-primary));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.themes__preview-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  min-inline-size: 0;
+}
+
+.themes__preview-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.themes__preview-greeting {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  color: var(--tp-text, var(--ink-primary));
+}
+
+.themes__preview-pill {
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--tp-border, var(--border-default));
+  border-radius: var(--radius-xs);
+  color: var(--tp-muted, var(--ink-muted));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.themes__preview-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.themes__preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--tp-border, var(--border-subtle));
+  border-radius: var(--radius-sm);
+  background-color: var(--tp-card, var(--surface-raised));
+}
+
+.themes__preview-card-title {
+  color: var(--tp-muted, var(--ink-muted));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.themes__preview-task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tp-text, var(--ink-primary));
+  font-size: var(--text-sm);
+}
+
+.themes__preview-task-dot {
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 50%;
+  background-color: var(--tp-accent, var(--accent-solid));
+}
+
+.themes__preview-project {
+  color: var(--tp-text, var(--ink-primary));
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.themes__preview-bar {
+  block-size: 0.375rem;
+  border-radius: var(--radius-xs);
+  background-color: var(--tp-border, var(--border-default));
+  overflow: hidden;
+}
+
+.themes__preview-bar-fill {
+  display: block;
+  inline-size: 75%;
+  block-size: 100%;
+  background-color: var(--tp-accent, var(--accent-solid));
+}
+
+.themes__preview-meta {
+  color: var(--tp-muted, var(--ink-muted));
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.themes__shot {
+  margin-block-start: var(--space-10);
+}
+
+@media (min-width: 36rem) {
+  .themes__preview {
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+  }
+
+  .themes__preview-sidebar {
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--tp-border, var(--border-subtle));
+  }
+}
+
+@media (min-width: 48rem) {
+  .themes__preview-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .themes__layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-10);
+  }
+}

@@ -1,0 +1,44 @@
+.terminal {
+  padding-block: var(--section-space);
+  border-block: 1px solid var(--border-subtle);
+  background-color: var(--surface-band);
+}
+
+.terminal__install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  margin-block-start: var(--space-10);
+}
+
+.terminal__install-title {
+  margin-block-end: var(--space-3);
+}
+
+.terminal__install-text {
+  max-inline-size: 52ch;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.terminal__install-text code {
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.terminal__install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+
+@media (min-width: 64rem) {
+  .terminal__install {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: var(--space-12);
+  }
+}
