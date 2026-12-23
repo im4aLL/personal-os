@@ -43,8 +43,10 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
   const db  = await getDb()
   const id  = randomUUID()
   const now = new Date().toISOString()
-  const [{ count }] = await db.select<{ count: number }[]>("SELECT COUNT(*) as count FROM projects")
-  const position = count
+  const [{ next_pos }] = await db.select<{ next_pos: number }[]>(
+    "SELECT COALESCE(MAX(position), -1) + 1 AS next_pos FROM projects"
+  )
+  const position = next_pos
   const project: Project = { id, ...input, position, created_at: now, updated_at: now }
 
   await db.execute(
@@ -76,6 +78,26 @@ export async function updateProject(id: string, input: UpdateProjectInput): Prom
   )
   const setClouds = fields.map(f => `${f} = ?`).join(", ")
   await mirrorToCloud(`UPDATE projects SET ${setClouds}, updated_at = ? WHERE id = ?`, [...values, updated_at, id])
+
+  if (input.week_count !== undefined) {
+    await db.execute(
+      `UPDATE work_items
+       SET start_week = MIN(start_week, $1),
+           end_week   = MIN(end_week, $1),
+           updated_at = $2
+       WHERE project_id = $3 AND (start_week > $1 OR end_week > $1)`,
+      [input.week_count, updated_at, id]
+    )
+    await mirrorToCloud(
+      `UPDATE work_items
+       SET start_week = MIN(start_week, ?),
+           end_week   = MIN(end_week, ?),
+           updated_at = ?
+       WHERE project_id = ? AND (start_week > ? OR end_week > ?)`,
+      [input.week_count, input.week_count, updated_at, id, input.week_count, input.week_count]
+    )
+  }
+
   backgroundSync()
 }
 

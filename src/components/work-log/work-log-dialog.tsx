@@ -14,6 +14,7 @@ import { Textarea } from "#components/ui/textarea"
 import { DatePicker } from "#components/ui/date-picker"
 import { WorkLogTagInput } from "./work-log-tag-input"
 import { createWorkLog, updateWorkLog, setTagsForWorkLog } from "#lib/work-logs"
+import { toLocalISODate } from "#lib/date-utils"
 import { useWorkLogsStore } from "#store/work-logs"
 import type { WorkLogWithTags } from "#lib/types/work-log"
 
@@ -23,10 +24,11 @@ interface WorkLogDialogProps {
   log?:         WorkLogWithTags   // present in edit mode
 }
 
-const today = () => new Date().toISOString().split("T")[0]
+const today = () => toLocalISODate()
 
 export function WorkLogDialog({ open, onOpenChange, log }: WorkLogDialogProps) {
-  const { addWorkLog, patchWorkLog, reloadTags, allTags } = useWorkLogsStore.getState()
+  const allTags = useWorkLogsStore(s => s.allTags)
+  const { addWorkLog, patchWorkLog, reloadTags } = useWorkLogsStore.getState()
   const isEdit = !!log
 
   const [title,       setTitle]       = useState("")

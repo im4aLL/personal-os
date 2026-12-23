@@ -14,6 +14,7 @@ import {
   setAppMode,
 } from "#lib/config"
 import { saveProfile, getProfile } from "#lib/profile"
+import { openSafeUrl } from "#lib/url"
 import { tursoSelect } from "#lib/turso"
 import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
 import { Button } from "#components/ui/button"
@@ -174,10 +175,13 @@ export default function SetupPage() {
             </div>
             <p className="text-center text-xs text-muted-foreground">
               Don't have a Turso account?{" "}
-              <a href="https://app.turso.tech" target="_blank" rel="noreferrer"
-                className="underline underline-offset-4 hover:text-foreground">
-                Create one free →
-              </a>
+              <button
+                type="button"
+                onClick={() => openSafeUrl("https://app.turso.tech").catch(console.error)}
+                className="underline underline-offset-4 hover:text-foreground cursor-pointer"
+              >
+                Create one free -&gt;
+              </button>
             </p>
           </>
         )}
@@ -250,10 +254,13 @@ export default function SetupPage() {
               />
               <p className="text-xs text-muted-foreground">
                 Your email is used to load your{" "}
-                <a href="https://gravatar.com" target="_blank" rel="noreferrer"
-                  className="underline underline-offset-4 hover:text-foreground">
+                <button
+                  type="button"
+                  onClick={() => openSafeUrl("https://gravatar.com").catch(console.error)}
+                  className="underline underline-offset-4 hover:text-foreground cursor-pointer"
+                >
                   Gravatar
-                </a>{" "}
+                </button>{" "}
                 avatar. It is stored only on this device.
               </p>
               <div className="flex gap-2">

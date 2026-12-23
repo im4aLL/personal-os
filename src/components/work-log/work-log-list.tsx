@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Search, Plus, X, ClipboardList } from "lucide-react"
 import { useDebounce } from "use-debounce"
 
@@ -6,6 +6,7 @@ import { Button } from "#components/ui/button"
 import { Input } from "#components/ui/input"
 import { Skeleton } from "#components/ui/skeleton"
 import { DatePicker } from "#components/ui/date-picker"
+import { toLocalISODate } from "#lib/date-utils"
 import { cn } from "#lib/utils"
 import { useWorkLogsStore } from "#store/work-logs"
 import { WeekGroup } from "./week-group"
@@ -15,13 +16,14 @@ import type { WorkLogWithTags } from "#lib/types/work-log"
 export function WorkLogList() {
   const groups  = useWorkLogsStore(s => s.groups)
   const loading = useWorkLogsStore(s => s.loading)
-  const { loadWorkLogs, refreshWorkLogs, applyFilter } = useWorkLogsStore.getState()
+  const { loadWorkLogs, applyFilter } = useWorkLogsStore.getState()
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingLog, setEditingLog] = useState<WorkLogWithTags | undefined>(undefined)
   const [search,     setSearch]     = useState("")
   const [dateFrom,   setDateFrom]   = useState("")
   const [dateTo,     setDateTo]     = useState("")
+  const hasMountedRef = useRef(false)
 
   const [debouncedSearch] = useDebounce(search, 300)
 
@@ -29,14 +31,12 @@ export function WorkLogList() {
 
   useEffect(() => { loadWorkLogs() }, [loadWorkLogs])
 
+  // Re-apply filter whenever search or dates change after initial mount
   useEffect(() => {
-    const handler = () => refreshWorkLogs()
-    window.addEventListener("personal-os:sync-complete", handler)
-    return () => window.removeEventListener("personal-os:sync-complete", handler)
-  }, [refreshWorkLogs])
-
-  // Re-apply filter whenever search or dates change
-  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true
+      return
+    }
     applyFilter({
       query:    debouncedSearch.trim() || undefined,
       dateFrom: dateFrom || undefined,
@@ -58,16 +58,16 @@ export function WorkLogList() {
 
   function setPreset(preset: "this-week" | "last-week" | "this-month") {
     const now   = new Date()
-    const today = now.toISOString().split("T")[0]
+    const today = toLocalISODate(now)
     if (preset === "this-week") {
       const day = now.getDay() === 0 ? 6 : now.getDay() - 1
       const mon = new Date(now); mon.setDate(now.getDate() - day)
-      setDateFrom(mon.toISOString().split("T")[0]); setDateTo(today)
+      setDateFrom(toLocalISODate(mon)); setDateTo(today)
     } else if (preset === "last-week") {
       const day = now.getDay() === 0 ? 6 : now.getDay() - 1
       const mon = new Date(now); mon.setDate(now.getDate() - day - 7)
       const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
-      setDateFrom(mon.toISOString().split("T")[0]); setDateTo(sun.toISOString().split("T")[0])
+      setDateFrom(toLocalISODate(mon)); setDateTo(toLocalISODate(sun))
     } else {
       setDateFrom(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`)
       setDateTo(today)

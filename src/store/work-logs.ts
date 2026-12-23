@@ -21,6 +21,15 @@ interface WorkLogsStore {
   reset:           () => void
 }
 
+/** Orders work logs by start_date descending, breaking ties by created_at descending. */
+function byStartDateDesc(a: WorkLogWithTags, b: WorkLogWithTags): number {
+  const byDate = b.start_date.localeCompare(a.start_date)
+  if (byDate !== 0) {
+    return byDate
+  }
+  return b.created_at.localeCompare(a.created_at)
+}
+
 function buildGroups(logs: WorkLogWithTags[]): WeekGroup[] {
   return groupByWeek(logs)
 }
@@ -65,13 +74,15 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
 
   addWorkLog: (log) =>
     set(s => {
-      const logs = [log, ...s.logs]
+      const logs = [log, ...s.logs].sort(byStartDateDesc)
       return { logs, groups: buildGroups(logs) }
     }),
 
   patchWorkLog: (id, patch) =>
     set(s => {
-      const logs = s.logs.map(l => l.id === id ? { ...l, ...patch } : l)
+      const logs = s.logs
+        .map(l => l.id === id ? { ...l, ...patch } : l)
+        .sort(byStartDateDesc)
       return { logs, groups: buildGroups(logs) }
     }),
 

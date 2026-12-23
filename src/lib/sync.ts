@@ -453,6 +453,60 @@ async function syncLinks(tombstones: TombstoneMap): Promise<void> {
     }
   }
 
+  // Reconcile UNIQUE(url) collisions where two devices created different IDs for the same URL.
+  const localByUrl = new Map<string, Link>()
+  for (const local of localMap.values()) {
+    localByUrl.set(local.url, local)
+  }
+
+  for (const remote of remoteMap.values()) {
+    if (localMap.has(remote.id)) continue
+    const collidingLocal = localByUrl.get(remote.url)
+    if (!collidingLocal || collidingLocal.id === remote.id) continue
+
+    const localWins = collidingLocal.updated_at > remote.updated_at
+    const merged: Link = {
+      id:          remote.id,
+      url:         remote.url,
+      title:       localWins ? collidingLocal.title : remote.title,
+      favicon_url: localWins ? collidingLocal.favicon_url : remote.favicon_url,
+      created_at:  collidingLocal.created_at < remote.created_at ? collidingLocal.created_at : remote.created_at,
+      updated_at:  localWins ? collidingLocal.updated_at : remote.updated_at,
+    }
+
+    const oldLocalTags = await db.select<LinkTag[]>(
+      "SELECT id, link_id, name, created_at FROM link_tags WHERE link_id = $1",
+      [collidingLocal.id]
+    )
+
+    await db.execute("DELETE FROM link_tags WHERE link_id = $1", [collidingLocal.id])
+    await db.execute("DELETE FROM links WHERE id = $1", [collidingLocal.id])
+    await db.execute(
+      `INSERT OR REPLACE INTO links (id,url,title,favicon_url,created_at,updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [merged.id, merged.url, merged.title, merged.favicon_url, merged.created_at, merged.updated_at]
+    )
+
+    for (const tag of oldLocalTags) {
+      await db.execute(
+        "INSERT OR IGNORE INTO link_tags (id,link_id,name,created_at) VALUES ($1,$2,$3,$4)",
+        [tag.id, merged.id, tag.name, tag.created_at]
+      )
+    }
+
+    if (localWins) {
+      await tursoExecute(
+        "UPDATE links SET title=?,favicon_url=?,updated_at=? WHERE id=?",
+        [merged.title, merged.favicon_url, merged.updated_at, merged.id]
+      )
+    }
+
+    localMap.delete(collidingLocal.id)
+    localMap.set(merged.id, merged)
+    localByUrl.set(merged.url, merged)
+    remoteMap.set(merged.id, merged)
+  }
+
   // Pull: remote -> local
   for (const remote of remoteMap.values()) {
     const local = localMap.get(remote.id)

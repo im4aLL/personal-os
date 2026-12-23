@@ -3,6 +3,7 @@ import { syncTodos } from "#lib/sync"
 import { safeTursoBatch, safeTursoExecute } from "#lib/turso"
 import { buildRemoteTombstoneStmts, recordLocalTombstones } from "#lib/tombstones"
 import { getAppMode } from "#lib/config"
+import { isHttpUrl } from "#lib/url"
 import { randomUUID } from "#lib/uuid"
 import type { Link, LinkTag, LinkWithTags, CreateLinkInput, UpdateLinkInput } from "#lib/types/link"
 
@@ -195,9 +196,20 @@ export async function getAllUsedTags(): Promise<string[]> {
   return rows.map(r => r.name)
 }
 
+/** Returns the total number of saved links across all pages. */
+export async function getLinksCount(): Promise<number> {
+  const db = await getDb()
+  const [{ count }] = await db.select<{ count: number }[]>("SELECT COUNT(*) AS count FROM links")
+  return count
+}
+
 // ── Mutations ────────────────────────────────────────────────────────────────
 
 export async function createLink(input: CreateLinkInput): Promise<LinkWithTags> {
+  if (!isHttpUrl(input.url)) {
+    throw new Error("Only http:// and https:// URLs are supported")
+  }
+
   const db  = await getDb()
   const id  = randomUUID()
   const now = new Date().toISOString()
@@ -240,19 +252,22 @@ export async function createLink(input: CreateLinkInput): Promise<LinkWithTags> 
 }
 
 export async function updateLink(id: string, input: UpdateLinkInput): Promise<void> {
-  if (input.title === undefined) return
+  const title = input.title?.trim()
+  if (!title) {
+    return
+  }
 
   const db         = await getDb()
   const updated_at = new Date().toISOString()
 
   await db.execute(
     "UPDATE links SET title=$1, updated_at=$2 WHERE id=$3",
-    [input.title ?? null, updated_at, id]
+    [title, updated_at, id]
   )
 
   await safeTursoExecute(
     "UPDATE links SET title=?, updated_at=? WHERE id=?",
-    [input.title ?? null, updated_at, id]
+    [title, updated_at, id]
   )
 
   backgroundSync()

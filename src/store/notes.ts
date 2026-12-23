@@ -7,6 +7,8 @@ function byPinnedThenUpdated(a: Note, b: Note): number {
   return b.updated_at.localeCompare(a.updated_at)
 }
 
+let listRequestGen = 0
+
 interface NotesStore {
   notes:      Note[]
   selectedId: string | null
@@ -31,20 +33,30 @@ export const useNotesStore = create<NotesStore>((set) => ({
 
   // Initial load — shows skeleton
   loadNotes: async () => {
+    const gen = ++listRequestGen
     set({ loading: true })
     try {
       const notes = await getNotes()
+      if (gen !== listRequestGen) {
+        return
+      }
       set({ notes, loading: false })
     } catch (err) {
       console.error("Failed to load notes:", err)
-      set({ loading: false })
+      if (gen === listRequestGen) {
+        set({ loading: false })
+      }
     }
   },
 
   // Silent refresh — no skeleton, used after sync or auto-save
   refreshNotes: async () => {
+    const gen = ++listRequestGen
     try {
       const notes = await getNotes()
+      if (gen !== listRequestGen) {
+        return
+      }
       set({ notes })
     } catch (err) {
       console.error("Failed to refresh notes:", err)
@@ -52,8 +64,12 @@ export const useNotesStore = create<NotesStore>((set) => ({
   },
 
   searchNotes: async (query: string) => {
+    const gen = ++listRequestGen
     try {
       const notes = await searchNotes(query)
+      if (gen !== listRequestGen) {
+        return
+      }
       set({ notes })
     } catch (err) {
       console.error("Failed to search notes:", err)
@@ -66,7 +82,10 @@ export const useNotesStore = create<NotesStore>((set) => ({
   createNote: async () => {
     try {
       const note = await createNoteDAL()
-      set(s => ({ notes: [note, ...s.notes], selectedId: note.id }))
+      set(s => ({
+        notes:      [note, ...s.notes].sort(byPinnedThenUpdated),
+        selectedId: note.id,
+      }))
     } catch (err) {
       console.error("Failed to create note:", err)
     }

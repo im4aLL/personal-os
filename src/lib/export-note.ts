@@ -16,10 +16,9 @@ import jbMonoBoldItalicUrl from "../assets/fonts/pdf/JetBrainsMono-BoldItalic.tt
 
 // --- PDF fonts ---------------------------------------------------------
 //
-// jsPDF's built-in fonts only support WinAnsi encoding, so real text (real
-// arrows, box-drawing, non-Latin scripts) has to be substituted or dropped
-// (see PDF_UNICODE_FALLBACKS below). Embedding Inter + JetBrains Mono gives
-// a nicer look and covers Latin/Cyrillic/Greek without substitution.
+// Embedding Inter + JetBrains Mono TTFs gives full BMP Unicode coverage
+// (Latin Extended, Greek, Cyrillic, typography). Only glyphs missing from
+// the embedded fonts (box-drawing, checkmarks, astral emoji) are mapped.
 
 const PDF_FONT_FAMILY_SANS = "inter"
 const PDF_FONT_FAMILY_MONO = "jetbrainsmono"
@@ -54,15 +53,24 @@ function arrayBufferToBase64(buf: ArrayBuffer): string {
 
 let pdfFontDataPromise: Promise<Record<string, string>> | null = null
 
+/** Loads and base64-encodes embedded PDF fonts, clearing cache on failure. */
 function loadPdfFontData(): Promise<Record<string, string>> {
   if (!pdfFontDataPromise) {
     pdfFontDataPromise = Promise.all(
       PDF_FONT_FILES.map(async f => {
         const res = await fetch(f.url)
+        if (!res.ok) {
+          throw new Error(`Failed to fetch PDF font ${f.vfsName}: ${res.status}`)
+        }
         const buf = await res.arrayBuffer()
         return [f.vfsName, arrayBufferToBase64(buf)] as const
       })
-    ).then(entries => Object.fromEntries(entries))
+    )
+      .then(entries => Object.fromEntries(entries))
+      .catch(err => {
+        pdfFontDataPromise = null
+        throw err
+      })
   }
   return pdfFontDataPromise
 }
@@ -479,29 +487,38 @@ function renderMarkdownBody(pdf: jsPDF, markdown: string, y: number, ctx: Render
   return y
 }
 
-// jsPDF's built-in fonts (Helvetica/Courier) only support WinAnsi encoding —
-// characters outside it (box-drawing tree glyphs, smart quotes, arrows, etc.)
-// render as nothing rather than erroring. Map common ones to ASCII lookalikes
-// and fall back anything else unmapped to "?" so it's visible instead of gone.
+// Glyphs that Inter / JetBrains Mono do not reliably cover (box-drawing and dingbats).
 const PDF_UNICODE_FALLBACKS: Record<string, string> = {
   "─": "-", "━": "-", "│": "|", "┃": "|",
   "┌": "+", "┐": "+", "└": "+", "┘": "+",
   "├": "+", "┤": "+", "┬": "+", "┴": "+", "┼": "+",
   "═": "=", "║": "|", "╔": "+", "╗": "+", "╚": "+", "╝": "+",
   "╠": "+", "╣": "+", "╦": "+", "╩": "+", "╬": "+",
-  "‘": "'", "’": "'", "“": "\"", "”": "\"",
-  "–": "-", "—": "--", "…": "...",
-  "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
-  "↑": "^", "↓": "v", "↕": "^v", "⇑": "^", "⇓": "v",
-  "•": "-", "×": "x", "✓": "v", "✗": "x", "✔": "v", "✘": "x",
-  "™": "(TM)", "®": "(R)", "©": "(C)",
+  "✓": "v", "✗": "x", "✔": "v", "✘": "x",
 }
 
+/** Replaces only unmapped PDF glyphs (box-drawing, dingbats, astral emoji) while preserving embedded Unicode text. */
 function toPdfSafeText(text: string): string {
   let out = ""
   for (const ch of text) {
-    if ((ch.codePointAt(0) ?? 0) <= 0xff) { out += ch; continue }
-    out += PDF_UNICODE_FALLBACKS[ch] ?? "?"
+    const cp = ch.codePointAt(0) ?? 0
+    if (cp === 0x200d || cp === 0xfe0e || cp === 0xfe0f) {
+      continue
+    }
+    const fallback = PDF_UNICODE_FALLBACKS[ch]
+    if (fallback !== undefined) {
+      out += fallback
+      continue
+    }
+    if (cp > 0xffff) {
+      out += "?"
+      continue
+    }
+    if (cp >= 0x2500 && cp <= 0x257f) {
+      out += "+"
+      continue
+    }
+    out += ch
   }
   return out
 }

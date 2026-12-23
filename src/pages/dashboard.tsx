@@ -11,6 +11,9 @@ import { useNotesStore } from "#store/notes"
 import { useLinksStore } from "#store/links"
 import { useWorkLogsStore } from "#store/work-logs"
 import { useProjectsStore } from "#store/projects"
+import { getLinksCount } from "#lib/links"
+import { toLocalISODate } from "#lib/date-utils"
+import { safeHostname } from "#lib/url"
 import { noteDisplayTitle } from "#lib/types/note"
 import { getProjectCompletion } from "#lib/project-progress"
 import type { TodoPriority } from "#lib/types/todo"
@@ -19,28 +22,33 @@ import { TodoDialog, type TodoFormValues } from "#components/todos/todo-dialog"
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function pad(n: number) { return String(n).padStart(2, "0") }
-
-function todayISO(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
+/** Formats an ISO timestamp as a relative label, falling back to a date for future timestamps. */
 function relativeDate(iso: string): string {
-  const then  = new Date(iso).getTime()
-  const diff  = Date.now() - then
+  const d    = new Date(iso)
+  const diff = Date.now() - d.getTime()
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  const formatDate = () =>
+    d.toLocaleDateString(undefined, sameYear
+      ? { month: "short", day: "numeric" }
+      : { month: "short", day: "numeric", year: "numeric" })
+
+  if (diff < 0) {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    if (d.toDateString() === tomorrow.toDateString()) {
+      return "Tomorrow"
+    }
+    return formatDate()
+  }
+
   const mins  = Math.floor(diff / 60_000)
   const hours = Math.floor(diff / 3_600_000)
   if (mins  < 1)  return "Just now"
   if (mins  < 60) return `${mins}m ago`
   if (hours < 24) return `${hours}h ago`
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1)
-  const d = new Date(iso)
   if (d.toDateString() === yesterday.toDateString()) return "Yesterday"
-  const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString(undefined, sameYear
-    ? { month: "short", day: "numeric" }
-    : { month: "short", day: "numeric", year: "numeric" })
+  return formatDate()
 }
 
 function startOfWeek(): Date {
@@ -48,10 +56,6 @@ function startOfWeek(): Date {
   const day = d.getDay() === 0 ? 6 : d.getDay() - 1   // Mon = 0
   d.setDate(d.getDate() - day)
   return d
-}
-
-function domainOf(url: string): string {
-  try { return new URL(url).hostname.replace(/^www\./, "") } catch { return url }
 }
 
 function greeting(): string {
@@ -102,6 +106,7 @@ export default function DashboardPage() {
   const progress = useProjectsStore(s => s.progress)
 
   const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [linksCount, setLinksCount] = useState<number | null>(null)
 
   useEffect(() => {
     useTodosStore.getState().loadTodos()
@@ -111,8 +116,20 @@ export default function DashboardPage() {
     useProjectsStore.getState().loadProjects()
   }, [])
 
+  useEffect(() => {
+    let active = true
+    getLinksCount()
+      .then(count => {
+        if (active) {
+          setLinksCount(count)
+        }
+      })
+      .catch(err => console.warn("Failed to count links:", err))
+    return () => { active = false }
+  }, [links])
+
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
-  const iso = todayISO()
+  const iso = toLocalISODate()
 
   const counts = useMemo(() => ({
     todo:       todos.filter(t => t.status === "todo").length,
@@ -154,7 +171,7 @@ export default function DashboardPage() {
     type Item = { id: string; kind: "note" | "link" | "work"; title: string; meta: string; date: string; to: string }
     const items: Item[] = [
       ...notes.map(n => ({ id: n.id, kind: "note" as const, title: noteDisplayTitle(n), meta: "Note",     date: n.updated_at,               to: "/notes" })),
-      ...links.map(l => ({ id: l.id, kind: "link" as const, title: l.title,             meta: domainOf(l.url), date: l.created_at,          to: "/links" })),
+      ...links.map(l => ({ id: l.id, kind: "link" as const, title: l.title,             meta: safeHostname(l.url), date: l.created_at,      to: "/links" })),
       ...logs.map(w  => ({ id: w.id, kind: "work" as const, title: w.title,             meta: "Work log",  date: w.start_date + "T12:00:00", to: "/work-log" })),
     ]
     return items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 7)
@@ -165,7 +182,7 @@ export default function DashboardPage() {
   const stats = [
     { label: "In Progress",    value: counts.inProgress, to: "/todo" },
     { label: "Notes",          value: notes.length,      to: "/notes" },
-    { label: "Saved Links",    value: links.length,      to: "/links" },
+    { label: "Saved Links",    value: linksCount ?? links.length, to: "/links" },
     { label: "Logged this week", value: thisWeekCount,   to: "/work-log" },
   ]
 

@@ -6,6 +6,7 @@ import { Label } from "#components/ui/label"
 import { DatePicker } from "#components/ui/date-picker"
 import { useProjectsStore } from "#store/projects"
 import { updateProject, deleteProject } from "#lib/projects"
+import { toLocalISODate } from "#lib/date-utils"
 import type { Project } from "#lib/types/project"
 
 interface ProjectDialogProps {
@@ -14,7 +15,7 @@ interface ProjectDialogProps {
   project?:     Project   // present in edit mode
 }
 
-const today = () => new Date().toISOString().split("T")[0]
+const today = () => toLocalISODate()
 
 export function ProjectDialog({ open, onOpenChange, project }: ProjectDialogProps) {
   const { addProject, patchProject, removeProject } = useProjectsStore.getState()

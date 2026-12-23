@@ -32,6 +32,7 @@ import { cn } from "#lib/utils"
 import { createTodo, updateTodo, updateTodoPositions, moveTodoAndReorder, deleteTodo, deleteTodos, archiveTodos } from "#lib/todos"
 import type { Todo, TodoStatus } from "#lib/types/todo"
 import { createWorkLog } from "#lib/work-logs"
+import { toLocalISODate } from "#lib/date-utils"
 import { useTodosStore } from "#store/todos"
 import { useWorkLogsStore } from "#store/work-logs"
 import { ArchivedTodosDialog } from "./archived-todos-dialog"
@@ -205,7 +206,7 @@ export function KanbanBoard() {
   }
 
   async function handleAddWorkLog(todo: Todo) {
-    const today = new Date().toISOString().split("T")[0]
+    const today = toLocalISODate()
     try {
       const created = await createWorkLog({
         title:       todo.title,

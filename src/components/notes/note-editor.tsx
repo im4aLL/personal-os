@@ -78,7 +78,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const [mode,       setMode]       = useState<Mode>("edit")
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle")
   const [loaded,     setLoaded]     = useState(false)
-  const [pinned,     setPinned]     = useState(false)
+  const pinned = useNotesStore(s => s.notes.find(n => n.id === noteId)?.pinned ?? false)
   const [fontSize,   setFontSize]   = useState(loadFontSize)
   const [selectionButton, setSelectionButton] = useState<{ top: number; left: number; text: string } | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -254,7 +254,6 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     setTitle("")
     setContent("")
     setTags([])
-    setPinned(false)
 
     const pendingWrites = Promise.all([
       noteWritesRef.current.get(noteId) ?? Promise.resolve(),
@@ -268,7 +267,6 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
         setTitle(note.title ?? "")
         setContent(note.content)
         setTags(note.tags)
-        setPinned(note.pinned)
         savedRef.current  = { title: note.title ?? "", content: note.content, tags: [...note.tags] }
         latestRef.current = { title: note.title ?? "", content: note.content, tags: [...note.tags] }
         setLoaded(true)
@@ -464,7 +462,6 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   }
 
   async function handleTogglePin() {
-    setPinned(prev => !prev)
     await useNotesStore.getState().togglePin(noteId)
   }
 

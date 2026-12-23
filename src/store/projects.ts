@@ -18,6 +18,26 @@ function toProgressMap(rows: ProjectProgress[]): Record<string, ProjectProgressS
   return Object.fromEntries(rows.map(r => [r.project_id, { total: r.total, done: r.done }]))
 }
 
+/** Computes total and completed non-separator work item counts for a project. */
+function computeWorkItemProgress(items: WorkItemWithPhase[]): ProjectProgressStat {
+  let total = 0
+  let done = 0
+
+  for (const item of items) {
+    if (item.is_separator) {
+      continue
+    }
+    total += 1
+    if (item.status === "done") {
+      done += 1
+    }
+  }
+
+  return { total, done }
+}
+
+let selectProjectGen = 0
+
 interface ProjectsStore {
   projects:    Project[]
   selectedId:  string | null
@@ -85,11 +105,14 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       set({ projects, progress: toProgressMap(progress) })
       const { selectedId } = get()
       if (selectedId) {
+        const gen = selectProjectGen
         const [phases, workItems] = await Promise.all([
           getPhasesForProject(selectedId),
           getWorkItemsForProject(selectedId),
         ])
-        set({ phases, workItems })
+        if (gen === selectProjectGen && get().selectedId === selectedId) {
+          set({ phases, workItems })
+        }
       }
     } catch (err) {
       console.error("Failed to refresh projects:", err)
@@ -97,12 +120,16 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   },
 
   selectProject: async (id) => {
+    const gen = ++selectProjectGen
     set({ selectedId: id, phases: [], workItems: [] })
     try {
       const [phases, workItems] = await Promise.all([
         getPhasesForProject(id),
         getWorkItemsForProject(id),
       ])
+      if (gen !== selectProjectGen) {
+        return
+      }
       set({ phases, workItems })
     } catch (err) {
       console.error("Failed to load project data:", err)
@@ -116,13 +143,29 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   },
 
   patchProject: (id, patch) =>
-    set(s => ({ projects: s.projects.map(p => p.id === id ? { ...p, ...patch } : p) })),
+    set(s => ({
+      projects: s.projects.map(p => p.id === id ? { ...p, ...patch } : p),
+      workItems:
+        patch.week_count !== undefined && s.selectedId === id
+          ? s.workItems.map(w => ({
+              ...w,
+              start_week: Math.min(w.start_week, patch.week_count!),
+              end_week:   Math.min(w.end_week, patch.week_count!),
+            }))
+          : s.workItems,
+    })),
 
-  removeProject: (id) =>
+  removeProject: (id) => {
+    if (get().selectedId === id) {
+      selectProjectGen += 1
+    }
     set(s => ({
       projects:   s.projects.filter(p => p.id !== id),
       selectedId: s.selectedId === id ? null : s.selectedId,
-    })),
+      phases:     s.selectedId === id ? [] : s.phases,
+      workItems:  s.selectedId === id ? [] : s.workItems,
+    }))
+  },
 
   reorderProjects: async (orderedIds) => {
     const previous = get().projects
@@ -155,7 +198,10 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
 
   removePhase: async (id) => {
     await deletePhase(id)
-    set(s => ({ phases: s.phases.filter(p => p.id !== id) }))
+    set(s => ({
+      phases:    s.phases.filter(p => p.id !== id),
+      workItems: s.workItems.map(w => w.phase_id === id ? { ...w, phase_id: null, phase: null } : w),
+    }))
   },
 
   movePhase: async (id, dir) => {
@@ -177,15 +223,40 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
     const { selectedId } = get()
     if (!selectedId) return
     const item = await createWorkItem(selectedId, input)
-    set(s => ({ workItems: [...s.workItems, item] }))
+    set(s => {
+      const workItems = [...s.workItems, item]
+      return {
+        workItems,
+        progress: {
+          ...s.progress,
+          [selectedId]: computeWorkItemProgress(workItems),
+        },
+      }
+    })
   },
 
   patchWorkItem: (id, patch) =>
-    set(s => ({ workItems: s.workItems.map(w => w.id === id ? { ...w, ...patch } : w) })),
+    set(s => {
+      const workItems = s.workItems.map(w => w.id === id ? { ...w, ...patch } : w)
+      return {
+        workItems,
+        progress: s.selectedId
+          ? { ...s.progress, [s.selectedId]: computeWorkItemProgress(workItems) }
+          : s.progress,
+      }
+    }),
 
   removeWorkItem: async (id) => {
     await deleteWorkItem(id)
-    set(s => ({ workItems: s.workItems.filter(w => w.id !== id) }))
+    set(s => {
+      const workItems = s.workItems.filter(w => w.id !== id)
+      return {
+        workItems,
+        progress: s.selectedId
+          ? { ...s.progress, [s.selectedId]: computeWorkItemProgress(workItems) }
+          : s.progress,
+      }
+    })
   },
 
   addSeparator: async () => {
@@ -226,12 +297,15 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
     }
   },
 
-  reset: () => set({
-    projects:   [],
-    selectedId: null,
-    phases:     [],
-    workItems:  [],
-    loading:    true,
-    progress:   {},
-  }),
+  reset: () => {
+    selectProjectGen += 1
+    set({
+      projects:   [],
+      selectedId: null,
+      phases:     [],
+      workItems:  [],
+      loading:    true,
+      progress:   {},
+    })
+  },
 }))

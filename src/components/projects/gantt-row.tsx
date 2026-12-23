@@ -7,7 +7,7 @@ import { Button } from "#components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "#components/ui/dropdown-menu"
-import { openUrl } from "@tauri-apps/plugin-opener"
+import { isHttpUrl, openSafeUrl } from "#lib/url"
 import { cn } from "#lib/utils"
 import type { WorkItemWithPhase } from "#lib/types/project"
 
@@ -83,12 +83,15 @@ export function GanttRow({ item, weekCount, onEdit, onDelete }: GanttRowProps) {
     )
   }
 
-  const cols     = `320px 120px repeat(${weekCount}, minmax(72px, 1fr))`
-  const opacity  = STATUS_OPACITY[item.status]
-  const isDone   = item.status === "done"
-  const colStart = item.start_week + 2
-  const colEnd   = item.end_week   + 3
-  const color    = item.phase?.color ?? "#94a3b8"
+  const cols       = `320px 120px repeat(${weekCount}, minmax(72px, 1fr))`
+  const opacity    = STATUS_OPACITY[item.status]
+  const isDone     = item.status === "done"
+  const startWeek  = Math.max(1, Math.min(item.start_week, weekCount))
+  const endWeek    = Math.max(startWeek, Math.min(item.end_week, weekCount))
+  const colStart   = startWeek + 2
+  const colEnd     = endWeek   + 3
+  const color      = item.phase?.color ?? "#94a3b8"
+  const hasJiraUrl = !!item.jira_ticket && isHttpUrl(item.jira_ticket)
 
   return (
     <div
@@ -115,15 +118,16 @@ export function GanttRow({ item, weekCount, onEdit, onDelete }: GanttRowProps) {
               className={cn(
                 "text-sm truncate flex-1 flex items-center gap-1",
                 isDone && "line-through text-muted-foreground",
-                item.jira_ticket && "cursor-pointer hover:underline"
+                hasJiraUrl && "cursor-pointer hover:underline"
               )}
               onClick={() => {
-                if (item.jira_ticket?.startsWith("http"))
-                  openUrl(item.jira_ticket).catch(console.error)
+                if (hasJiraUrl && item.jira_ticket) {
+                  openSafeUrl(item.jira_ticket).catch(console.error)
+                }
               }}
             >
               <span className="truncate">{item.title}</span>
-              {item.jira_ticket?.startsWith("http") && (
+              {hasJiraUrl && (
                 <ExternalLink className="size-3 shrink-0 text-muted-foreground/60" />
               )}
             </span>

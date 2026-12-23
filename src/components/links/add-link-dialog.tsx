@@ -14,6 +14,7 @@ import { Input } from "#components/ui/input"
 import { Label } from "#components/ui/label"
 import { LinkTagInput } from "./link-tag-input"
 import { checkDuplicateUrl, createLink } from "#lib/links"
+import { isHttpUrl, safeHostname } from "#lib/url"
 import { useLinksStore } from "#store/links"
 
 type Step = "url" | "fetching" | "confirm"
@@ -28,16 +29,9 @@ interface AddLinkDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-function isValidUrl(value: string): boolean {
-  try { new URL(value); return true } catch { return false }
-}
-
-function extractDomain(url: string): string {
-  try { return new URL(url).hostname } catch { return url }
-}
-
 export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
-  const { addLink, reloadTags, allTags } = useLinksStore.getState()
+  const allTags = useLinksStore(s => s.allTags)
+  const { addLink, reloadTags } = useLinksStore.getState()
 
   const [step,        setStep]       = useState<Step>("url")
   const [url,         setUrl]        = useState("")
@@ -60,20 +54,22 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
 
   async function handleFetch() {
     setError("")
-    if (!isValidUrl(url)) { setError("Enter a valid URL (include https://)"); return }
+    const trimmedUrl = url.trim()
+    if (!isHttpUrl(trimmedUrl)) { setError("Enter a valid http:// or https:// URL"); return }
 
-    const isDupe = await checkDuplicateUrl(url)
+    const isDupe = await checkDuplicateUrl(trimmedUrl)
     if (isDupe) { setError("This link is already saved"); return }
 
+    setUrl(trimmedUrl)
     setStep("fetching")
     try {
-      const fetched = await invoke<FetchedMeta>("fetch_link_metadata", { url })
+      const fetched = await invoke<FetchedMeta>("fetch_link_metadata", { url: trimmedUrl })
       setMeta(fetched)
       setEditTitle(fetched.title)
       setStep("confirm")
     } catch {
-      // Fetch failed — let user proceed with domain as title
-      const domain = extractDomain(url)
+      // Fetch failed - let user proceed with domain as title
+      const domain = safeHostname(trimmedUrl)
       setMeta({ title: domain, favicon_url: `https://www.google.com/s2/favicons?domain=${domain}&sz=32` })
       setEditTitle(domain)
       setStep("confirm")
@@ -82,11 +78,16 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
 
   async function handleSave() {
     if (!meta) return
+    const trimmedUrl = url.trim()
+    if (!isHttpUrl(trimmedUrl)) {
+      setError("Enter a valid http:// or https:// URL")
+      return
+    }
     setSaving(true)
     try {
       const link = await createLink({
-        url,
-        title:       editTitle.trim() || extractDomain(url),
+        url:         trimmedUrl,
+        title:       editTitle.trim() || safeHostname(trimmedUrl),
         favicon_url: meta.favicon_url,
         tags,
       })
@@ -152,8 +153,8 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
                   <Globe className="size-4 text-muted-foreground hidden [img+&]:block" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium break-words">{editTitle || extractDomain(url)}</p>
-                  <p className="text-xs text-muted-foreground break-words">{extractDomain(url)}</p>
+                  <p className="text-sm font-medium break-words">{editTitle || safeHostname(url)}</p>
+                  <p className="text-xs text-muted-foreground break-words">{safeHostname(url)}</p>
                 </div>
               </div>
 

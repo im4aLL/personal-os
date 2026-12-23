@@ -151,9 +151,10 @@ and `app_settings` tables bidirectionally (last-write-wins via `updated_at`).
 | App startup (`Layout.tsx`) | `syncTodos()` | Pull remote changes into UI on open |
 | Manual sync button / cloud sync icon | `syncTodos()` | User-initiated, refresh UI with remote changes |
 
-**Never** call `syncTodos()` (without `silent: true`) after local writes — it dispatches
-`personal-os:sync-complete` which triggers `refreshTodos()` in `KanbanBoard`, causing
-visible flicker. Background syncs must always use `{ silent: true }`.
+**Never** call `syncTodos()` (without `silent: true`) after local writes - it refreshes
+all Zustand stores (`refreshTodos`, `refreshNotes`, `refreshLinks`, `refreshWorkLogs`,
+`refreshProjects`), causing unnecessary reloads and visible flicker. Background syncs
+must always use `{ silent: true }`.
 
 ### Adding a new synced table
 1. Add migration SQL to `src-tauri/migrations/00N_table.sql`

@@ -18,7 +18,7 @@ export function LinkList() {
   const loading     = useLinksStore(s => s.loading)
   const hasMore     = useLinksStore(s => s.hasMore)
   const loadingMore = useLinksStore(s => s.loadingMore)
-  const { loadLinks, refreshLinks, searchLinks, filterByTag } = useLinksStore.getState()
+  const { loadLinks, searchLinks, filterByTag } = useLinksStore.getState()
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [activeTag,  setActiveTag]  = useState<string | null>(null)
@@ -38,16 +38,6 @@ export function LinkList() {
   // Single first-page load path lives in the search/filter effect below
   // (it runs on mount with empty search + null tag), so no separate
   // mount effect here — that would double-fetch on startup.
-
-  useEffect(() => {
-    const handler = () => {
-      void refreshLinks().then(() => {
-        try { virtualizer.scrollToIndex(0) } catch { /* empty list */ }
-      })
-    }
-    window.addEventListener("personal-os:sync-complete", handler)
-    return () => window.removeEventListener("personal-os:sync-complete", handler)
-  }, [refreshLinks, virtualizer])
 
   // Search / filter — scroll back to top when results change.
   // This is the single first-page load path (mount + search + tag + all).

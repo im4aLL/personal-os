@@ -35,8 +35,8 @@ export function NoteList() {
   const loading    = useNotesStore(s => s.loading)
   const { loadNotes, selectNote, createNote, searchNotes } = useNotesStore.getState()
 
-  const [search]           = useState("")
-  const [debouncedSearch]  = useDebounce(search, 300)
+  const [search, setSearch] = useState("")
+  const [debouncedSearch]   = useDebounce(search, 300)
   const [privacyMode, setPrivacyMode] = useState(
     () => localStorage.getItem(PRIVACY_MODE_KEY) === "true"
   )
@@ -47,12 +47,11 @@ export function NoteList() {
     setPrivacyMode(next)
   }
 
-  useEffect(() => { loadNotes() }, [loadNotes])
-
   useEffect(() => {
-    if (debouncedSearch.trim()) {
-      searchNotes(debouncedSearch.trim())
-    } else if (debouncedSearch === "") {
+    const trimmed = debouncedSearch.trim()
+    if (trimmed) {
+      searchNotes(trimmed)
+    } else {
       loadNotes()
     }
   }, [debouncedSearch, loadNotes, searchNotes])
@@ -77,15 +76,15 @@ export function NoteList() {
         </div>
       </div>
 
-      {/* Search — rendered but wired up via controlled input */}
+      {/* Search */}
       <div className="px-3 py-2 border-b">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
             className="pl-8 h-8 text-sm"
-            placeholder="Search notes…"
-            defaultValue={search}
-            onChange={e => useNotesStore.getState().searchNotes(e.target.value.trim())}
+            placeholder="Search notes..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
           />
         </div>
       </div>
@@ -103,7 +102,7 @@ export function NoteList() {
           </div>
         ) : notes.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center pt-6">
-            {debouncedSearch ? "No notes match your search" : "No notes yet"}
+            {debouncedSearch.trim() ? "No notes match your search" : "No notes yet"}
           </p>
         ) : (
           notes.map(note => (

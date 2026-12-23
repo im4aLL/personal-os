@@ -1,9 +1,9 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Globe, Trash2, ExternalLink } from "lucide-react"
-import { openUrl } from "@tauri-apps/plugin-opener"
 
 import { TagBadge } from "#components/ui/tag-input"
 import { Button } from "#components/ui/button"
+import { isHttpUrl, openSafeUrl, safeHostname } from "#lib/url"
 import { cn } from "#lib/utils"
 import { updateLink, deleteLink } from "#lib/links"
 import { useLinksStore } from "#store/links"
@@ -20,6 +20,13 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [title,     setTitle]     = useState(link.title)
   const inputRef = useRef<HTMLInputElement>(null)
+  const canOpenUrl = isHttpUrl(link.url)
+
+  useEffect(() => {
+    if (!isEditing) {
+      setTitle(link.title)
+    }
+  }, [link.title, isEditing])
 
   function handleTitleClick() {
     setIsEditing(true)
@@ -83,10 +90,17 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
 
         {/* Domain */}
         <p
-          className="text-xs text-muted-foreground truncate hover:underline cursor-pointer w-fit"
-          onClick={() => openUrl(link.url).catch(console.error)}
+          className={cn(
+            "text-xs text-muted-foreground truncate w-fit",
+            canOpenUrl && "hover:underline cursor-pointer"
+          )}
+          onClick={() => {
+            if (canOpenUrl) {
+              openSafeUrl(link.url).catch(console.error)
+            }
+          }}
         >
-          {new URL(link.url).hostname}
+          {safeHostname(link.url)}
         </p>
 
         {/* Tags */}
