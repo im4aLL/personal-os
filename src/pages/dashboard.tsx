@@ -88,9 +88,9 @@ const priorityTint: Record<TodoPriority, string> = {
 }
 
 const activityStyle = {
-  note: { icon: NotebookPen,   badge: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  link: { icon: Link2,         badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  work: { icon: ClipboardList, badge: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+  note: { icon: NotebookPen,   iconClass: "text-amber-600 dark:text-amber-400" },
+  link: { icon: Link2,         iconClass: "text-emerald-600 dark:text-emerald-400" },
+  work: { icon: ClipboardList, iconClass: "text-violet-600 dark:text-violet-400" },
 } as const
 
 // ── Building blocks ────────────────────────────────────────────────────────────
@@ -157,14 +157,7 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-      <div
-        className={cn(
-          "mb-2.5 flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground",
-          iconClassName
-        )}
-      >
-        <Icon className="size-4" />
-      </div>
+      <Icon className={cn("mb-2 size-5 text-muted-foreground", iconClassName)} />
       <p className="text-sm font-medium text-foreground/85">{title}</p>
       {description && (
         <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
@@ -309,7 +302,7 @@ export default function DashboardPage() {
       to: "/todo",
       loading: todosLoading,
       icon: Clock,
-      iconClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+      iconClass: "text-blue-600 dark:text-blue-400",
     },
     {
       label: "Notes",
@@ -317,7 +310,7 @@ export default function DashboardPage() {
       to: "/notes",
       loading: notesLoading,
       icon: NotebookPen,
-      iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      iconClass: "text-amber-600 dark:text-amber-400",
     },
     {
       label: "Saved Links",
@@ -325,7 +318,7 @@ export default function DashboardPage() {
       to: "/links",
       loading: linksLoading && linksCount === null,
       icon: Link2,
-      iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+      iconClass: "text-emerald-600 dark:text-emerald-400",
     },
     {
       label: "Logged this week",
@@ -333,7 +326,7 @@ export default function DashboardPage() {
       to: "/work-log",
       loading: logsLoading,
       icon: ClipboardList,
-      iconClass: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+      iconClass: "text-violet-600 dark:text-violet-400",
     },
   ]
 
@@ -388,9 +381,7 @@ export default function DashboardPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">{stat.label}</span>
-                <div className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", stat.iconClass)}>
-                  <Icon className="size-4" />
-                </div>
+                <Icon className={cn("size-4 shrink-0", stat.iconClass)} />
               </div>
               <div className="mt-3 flex items-baseline justify-between gap-2">
                 {stat.loading ? (
@@ -409,7 +400,7 @@ export default function DashboardPage() {
 
       {/* Main bento grid */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        {/* Left column: Focus + Projects */}
+        {/* Left column: Focus + In Progress */}
         <div className="flex flex-col gap-6 lg:col-span-7">
           <Panel
             title="Today & Overdue"
@@ -423,7 +414,7 @@ export default function DashboardPage() {
             ) : focus.length === 0 ? (
               <EmptyState
                 icon={CheckCircle2}
-                iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                iconClassName="text-emerald-600 dark:text-emerald-400"
                 title="All caught up"
                 description="Nothing due today or overdue."
               />
@@ -511,65 +502,6 @@ export default function DashboardPage() {
               </div>
             )}
           </Panel>
-
-          <Panel
-            title="Active Projects"
-            icon={FolderKanban}
-            count={projectsLoading ? undefined : projects.length}
-            to="/projects"
-          >
-            {projectsLoading ? (
-              <ListSkeleton rows={2} />
-            ) : projects.length === 0 ? (
-              <EmptyState
-                icon={FolderKanban}
-                title="No projects yet"
-                description="Create a project to track milestones and progress."
-              />
-            ) : (
-              <div className="divide-y divide-border/60">
-                {projects.map(project => {
-                  const { pct, isDone, detail } = getProjectCompletion(project, progress[project.id])
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => handleOpenProject(project.id)}
-                      className={cn(
-                        "group flex w-full flex-col gap-2.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                        isDone && "opacity-65"
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="flex min-w-0 items-center gap-2 font-medium">
-                          <span className="truncate">{project.name}</span>
-                          {isDone && (
-                            <Badge variant="secondary" className="h-4 px-1.5 py-0 text-[10px] shrink-0">
-                              Done
-                            </Badge>
-                          )}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums">
-                          <span className="text-muted-foreground">{detail}</span>
-                          <span className="font-semibold text-foreground/85">{pct}%</span>
-                          <ChevronRight className="size-3.5 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all",
-                            isDone ? "bg-emerald-500" : "bg-accent-ink"
-                          )}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </Panel>
         </div>
 
         {/* Right column: Recent Activity */}
@@ -586,16 +518,14 @@ export default function DashboardPage() {
             ) : (
               <div className="divide-y divide-border/60">
                 {activity.map(item => {
-                  const { icon: Icon, badge } = activityStyle[item.kind]
+                  const { icon: Icon, iconClass } = activityStyle[item.kind]
                   return (
                     <Link
                       key={`${item.kind}-${item.id}`}
                       to={item.to}
                       className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      <div className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", badge)}>
-                        <Icon className="size-3.5" />
-                      </div>
+                      <Icon className={cn("size-4 shrink-0", iconClass)} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
                         <p className="truncate text-xs text-muted-foreground">{item.meta}</p>
@@ -611,6 +541,66 @@ export default function DashboardPage() {
           </Panel>
         </div>
       </div>
+
+      {/* Active Projects — full width */}
+      <Panel
+        title="Active Projects"
+        icon={FolderKanban}
+        count={projectsLoading ? undefined : projects.length}
+        to="/projects"
+      >
+        {projectsLoading ? (
+          <ListSkeleton rows={2} />
+        ) : projects.length === 0 ? (
+          <EmptyState
+            icon={FolderKanban}
+            title="No projects yet"
+            description="Create a project to track milestones and progress."
+          />
+        ) : (
+          <div className="divide-y divide-border/60">
+            {projects.map(project => {
+              const { pct, isDone, detail } = getProjectCompletion(project, progress[project.id])
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => handleOpenProject(project.id)}
+                  className={cn(
+                    "group flex w-full flex-col gap-2.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    isDone && "opacity-65"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-2 font-medium">
+                      <span className="truncate">{project.name}</span>
+                      {isDone && (
+                        <Badge variant="secondary" className="h-4 px-1.5 py-0 text-[10px] shrink-0">
+                          Done
+                        </Badge>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums">
+                      <span className="text-muted-foreground">{detail}</span>
+                      <span className="font-semibold text-foreground/85">{pct}%</span>
+                      <ChevronRight className="size-3.5 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        isDone ? "bg-emerald-500" : "bg-accent-ink"
+                      )}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </Panel>
     </div>
   )
 }

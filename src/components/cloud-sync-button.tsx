@@ -44,7 +44,7 @@ export function CloudSyncButton() {
       <TooltipTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           onClick={handleSync}
           disabled={status === "syncing"}
           aria-label={label}

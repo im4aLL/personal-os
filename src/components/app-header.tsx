@@ -44,10 +44,10 @@ export function AppHeader() {
   const subTitle = selectedNoteTitle ?? selectedProjectName
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-      <div className="flex min-w-0 items-center gap-2 px-4">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+    <header className="flex h-11 shrink-0 items-center gap-2 border-b">
+      <div className="flex min-w-0 items-center gap-2 px-3">
+        <SidebarTrigger className="-ml-0.5" />
+        <Separator orientation="vertical" className="mr-1.5 data-[orientation=vertical]:h-4" />
         <Breadcrumb className="min-w-0">
           <BreadcrumbList className="flex-nowrap">
             <BreadcrumbItem className="shrink-0">
@@ -70,7 +70,7 @@ export function AppHeader() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-1 px-4">
+      <div className="ml-auto flex shrink-0 items-center gap-1 px-3">
         {getAppMode() === "cloud" && <CloudSyncButton />}
         <ThemeToggle />
       </div>

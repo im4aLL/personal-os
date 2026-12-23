@@ -151,39 +151,41 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
           )}
         </div>
 
-        {/* Date + actions */}
-        <div className="flex shrink-0 items-center gap-1">
+        {/* Actions + date */}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-0.5 w-0 overflow-hidden opacity-0 group-hover:w-auto group-hover:overflow-visible group-hover:opacity-100 group-focus-within:w-auto group-focus-within:overflow-visible group-focus-within:opacity-100 transition-opacity">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Rename link"
+                  className="text-muted-foreground hover:text-foreground"
+                  onClick={handleStartRename}
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Rename link</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Delete link"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => setDeleteConfirmOpen(true)}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Delete link</TooltipContent>
+            </Tooltip>
+          </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap">
             {new Date(link.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
           </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Rename link"
-                className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
-                onClick={handleStartRename}
-              >
-                <Pencil className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Rename link</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Delete link"
-                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
-                onClick={() => setDeleteConfirmOpen(true)}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Delete link</TooltipContent>
-          </Tooltip>
         </div>
       </div>
 
