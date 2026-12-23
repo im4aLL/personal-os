@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @import "tw-animate-css";
+@import "./themes.css";
 @import "./hljs-theme.css";
 @import "./fonts.css";
 @import "./scrollbar.css";
@@ -50,6 +51,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -87,6 +89,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -134,11 +137,5 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
-}
-
-/* Number input spinner buttons in dark mode */
-.dark input[type="number"]::-webkit-inner-spin-button,
-.dark input[type="number"]::-webkit-outer-spin-button {
-  filter: invert(1);
 }
 

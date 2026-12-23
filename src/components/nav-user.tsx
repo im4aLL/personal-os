@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
-import { ChevronsUpDown, RefreshCw, Unplug, Download, Upload, UserPen } from "lucide-react"
+import { ChevronsUpDown, RefreshCw, Unplug, Download, Upload, UserPen, Palette } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "#components/ui/avatar"
 import {
@@ -42,6 +42,7 @@ import { useProjectsStore } from "#store/projects"
 import { cn } from "#lib/utils"
 import { save, open } from "@tauri-apps/plugin-dialog"
 import { ProfileDialog } from "#components/profile-dialog"
+import { AppearanceDialog } from "#components/appearance-dialog"
 
 export function NavUser() {
   const { isMobile } = useSidebar()
@@ -51,6 +52,7 @@ export function NavUser() {
   const [profile,   setProfile]   = useState<UserProfile | null>(null)
   const [avatarSrc, setAvatarSrc] = useState("")
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
+  const [appearanceDialogOpen, setAppearanceDialogOpen] = useState(false)
   const [pendingImportPath, setPendingImportPath] = useState<string | null>(null)
   const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false)
 
@@ -190,6 +192,10 @@ export function NavUser() {
                 <UserPen />
                 Edit profile
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setAppearanceDialogOpen(true)}>
+                <Palette />
+                Appearance
+              </DropdownMenuItem>
 
               <DropdownMenuSeparator />
 
@@ -233,6 +239,11 @@ export function NavUser() {
         open={profileDialogOpen}
         onOpenChange={setProfileDialogOpen}
         onSaved={setProfile}
+      />
+
+      <AppearanceDialog
+        open={appearanceDialogOpen}
+        onOpenChange={setAppearanceDialogOpen}
       />
 
       <AlertDialog

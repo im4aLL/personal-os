@@ -2,9 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri + React + Typescript</title>
+    <title>Personal OS</title>
+    <script>
+      (() => {
+        try {
+          const darkThemes = new Set([
+            "merino-dark",
+            "cobalt-foundry",
+            "misty-forest",
+            "charcoal-atelier",
+            "velvet-dusk",
+            "petrol-lagoon",
+            "ember-hollow",
+            "nocturne-rose",
+            "static-noir",
+          ]);
+          const root = document.documentElement;
+          const colorTheme = window.localStorage.getItem("personal-os:color-theme");
+          if (colorTheme && darkThemes.has(colorTheme)) {
+            root.setAttribute("data-theme", colorTheme);
+            root.classList.add("dark");
+            return;
+          }
+          const storedMode = window.localStorage.getItem("personal-os-theme");
+          const mode =
+            storedMode === "light" || storedMode === "dark" || storedMode === "system"
+              ? storedMode
+              : "dark";
+          root.classList.add(mode);
+          if (mode === "system") {
+            const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+            root.classList.add(isDark ? "dark" : "light");
+          }
+        } catch {}
+      })();
+    </script>
   </head>
 
   <body>

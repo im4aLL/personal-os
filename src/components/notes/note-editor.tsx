@@ -702,7 +702,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
             onMouseUp={handlePreviewSelect}
             style={{ fontSize }}
             className={cn(
-              "h-full overflow-y-auto px-5 py-4 prose prose-neutral dark:prose-invert max-w-none",
+              "h-full overflow-y-auto px-5 py-4 prose max-w-none",
               "font-note-sans prose-code:font-note-mono prose-pre:font-note-mono"
             )}
           >
