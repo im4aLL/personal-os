@@ -546,6 +546,21 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          <div className="flex w-16 items-center justify-end" aria-live="polite">
+            {saveStatus === "saving" && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Loader2 className="size-3 animate-spin" />
+                Saving…
+              </span>
+            )}
+            {saveStatus === "saved" && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Check className="size-3" />
+                Saved
+              </span>
+            )}
+          </div>
+
           <div className="flex items-center gap-1">
             <Tooltip>
               <TooltipTrigger asChild>
@@ -576,21 +591,6 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
               </TooltipTrigger>
               <TooltipContent>Increase font size</TooltipContent>
             </Tooltip>
-          </div>
-
-          <div className="flex w-16 items-center justify-end" aria-live="polite">
-            {saveStatus === "saving" && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" />
-                Saving…
-              </span>
-            )}
-            {saveStatus === "saved" && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Check className="size-3" />
-                Saved
-              </span>
-            )}
           </div>
 
           <Separator orientation="vertical" className="h-4" />
