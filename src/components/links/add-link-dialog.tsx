@@ -42,6 +42,9 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
   const [error,        setError]        = useState("")
   const [saving,       setSaving]       = useState(false)
   const urlInputRef = useRef<HTMLInputElement>(null)
+  const openRef = useRef(open)
+  openRef.current = open
+  const fetchRequestIdRef = useRef(0)
 
   function handleOpenChange(val: boolean) {
     if (!val) reset()
@@ -49,11 +52,13 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
   }
 
   function reset() {
+    fetchRequestIdRef.current++
     setStep("url"); setUrl(""); setMeta(null); setFaviconError(false)
     setEditTitle(""); setTags([]); setError(""); setSaving(false)
   }
 
   function handleChangeUrl() {
+    fetchRequestIdRef.current++
     setStep("url")
     setMeta(null)
     setFaviconError(false)
@@ -66,7 +71,9 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
     const trimmedUrl = url.trim()
     if (!isHttpUrl(trimmedUrl)) { setError("Enter a valid http:// or https:// URL"); return }
 
+    const reqId = ++fetchRequestIdRef.current
     const isDupe = await checkDuplicateUrl(trimmedUrl)
+    if (reqId !== fetchRequestIdRef.current || !openRef.current) return
     if (isDupe) { setError("This link is already saved"); return }
 
     setUrl(trimmedUrl)
@@ -74,13 +81,15 @@ export function AddLinkDialog({ open, onOpenChange }: AddLinkDialogProps) {
     setStep("fetching")
     try {
       const fetched = await invoke<FetchedMeta>("fetch_link_metadata", { url: trimmedUrl })
+      if (reqId !== fetchRequestIdRef.current || !openRef.current) return
       setMeta(fetched)
       setEditTitle(fetched.title)
       setStep("confirm")
     } catch {
+      if (reqId !== fetchRequestIdRef.current || !openRef.current) return
       // Fetch failed - let user proceed with domain as title
       const domain = safeHostname(trimmedUrl)
-      setMeta({ title: domain, favicon_url: `https://www.google.com/s2/favicons?domain=${domain}&sz=32` })
+      setMeta({ title: domain, favicon_url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32` })
       setEditTitle(domain)
       setStep("confirm")
     }

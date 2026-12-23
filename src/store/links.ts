@@ -161,7 +161,22 @@ export const useLinksStore = create<LinksStore>((set, get) => ({
     }
   },
 
-  addLink:         (link)        => set(s => ({ links: [link, ...s.links] })),
+  addLink: (link) => {
+    const { mode, query, tag } = get()
+    if (mode === "tag") {
+      if (!tag || !link.tags.includes(tag)) return
+    } else if (mode === "search") {
+      const q = query.trim().toLowerCase()
+      if (q) {
+        const matches =
+          link.title.toLowerCase().includes(q) ||
+          link.url.toLowerCase().includes(q) ||
+          link.tags.some(t => t.toLowerCase().includes(q))
+        if (!matches) return
+      }
+    }
+    set(s => ({ links: [link, ...s.links.filter(l => l.id !== link.id)] }))
+  },
   patchLinkInList: (id, patch)   => set(s => ({ links: s.links.map(l => l.id === id ? { ...l, ...patch } : l) })),
   removeLink:      (id)          => set(s => ({ links: s.links.filter(l => l.id !== id) })),
   reloadTags:      async ()      => {

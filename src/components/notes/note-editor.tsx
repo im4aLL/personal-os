@@ -42,6 +42,7 @@ import { useNotesStore } from "#store/notes"
 import { useTodosStore } from "#store/todos"
 import type { NoteWithTags } from "#lib/types/note"
 import { cn } from "#lib/utils"
+import { openSafeUrl } from "#lib/url"
 import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 
 const TODO_TITLE_MAX_LENGTH = 100
@@ -712,6 +713,24 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeHighlight]}
                 components={{
+                  a: ({ href, children, onClick, ...props }) => (
+                    <a
+                      {...props}
+                      href={href}
+                      onClick={e => {
+                        onClick?.(e)
+                        e.preventDefault()
+                        if (href) {
+                          void openSafeUrl(href).catch(err => {
+                            console.error("Failed to open link:", err)
+                            toast.error("Failed to open link")
+                          })
+                        }
+                      }}
+                    >
+                      {children}
+                    </a>
+                  ),
                   table: ({ children, ...props }) => (
                     <div className="overflow-x-auto">
                       <table {...props}>{children}</table>

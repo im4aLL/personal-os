@@ -138,9 +138,33 @@ export function WorkLogList() {
 
       {/* Row 2 — Date range + presets + clear */}
       <div className="flex items-center gap-2 flex-wrap">
-        <DatePicker value={dateFrom} onChange={v => setDateFrom(v ?? "")} placeholder="From" />
+        <DatePicker
+          value={dateFrom}
+          onChange={v => {
+            const next = v ?? ""
+            if (next && dateTo && next > dateTo) {
+              setDateFrom(dateTo)
+              setDateTo(next)
+            } else {
+              setDateFrom(next)
+            }
+          }}
+          placeholder="From"
+        />
         <span className="text-xs text-muted-foreground">→</span>
-        <DatePicker value={dateTo}   onChange={v => setDateTo(v ?? "")}   placeholder="To" />
+        <DatePicker
+          value={dateTo}
+          onChange={v => {
+            const next = v ?? ""
+            if (next && dateFrom && next < dateFrom) {
+              setDateFrom(next)
+              setDateTo(dateFrom)
+            } else {
+              setDateTo(next)
+            }
+          }}
+          placeholder="To"
+        />
 
         <div className="flex items-center gap-1 ml-1">
           {(["this-week", "last-week", "this-month"] as const).map(preset => {

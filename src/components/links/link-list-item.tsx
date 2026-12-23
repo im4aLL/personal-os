@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Globe, Trash2, ExternalLink, Pencil } from "lucide-react"
+import { toast } from "sonner"
 
 import {
   AlertDialog,
@@ -26,7 +27,7 @@ interface LinkListItemProps {
 }
 
 export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
-  const { patchLinkInList, removeLink } = useLinksStore.getState()
+  const { patchLinkInList, removeLink, reloadTags, refreshLinks } = useLinksStore.getState()
 
   const [isEditing, setIsEditing] = useState(false)
   const [title,     setTitle]     = useState(link.title)
@@ -60,14 +61,29 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
     setIsEditing(false)
     const trimmed = title.trim()
     if (!trimmed || trimmed === link.title) { setTitle(link.title); return }
+    const previousTitle = link.title
     patchLinkInList(link.id, { title: trimmed })
-    await updateLink(link.id, { title: trimmed })
+    try {
+      await updateLink(link.id, { title: trimmed })
+    } catch (err) {
+      console.error("Failed to rename link:", err)
+      patchLinkInList(link.id, { title: previousTitle })
+      setTitle(previousTitle)
+      toast.error("Failed to rename link")
+    }
   }
 
   async function handleDelete() {
     setDeleteConfirmOpen(false)
     removeLink(link.id)
-    await deleteLink(link.id)
+    try {
+      await deleteLink(link.id)
+      await reloadTags()
+    } catch (err) {
+      console.error("Failed to delete link:", err)
+      toast.error("Failed to delete link")
+      await refreshLinks()
+    }
   }
 
   return (

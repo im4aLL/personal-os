@@ -66,7 +66,7 @@ export default function SetupPage() {
   function goToProfile(from: Step) { setPrevStep(from); setStep("profile") }
 
   function handleLocalOnly() {
-    setAppMode("local")
+    setError(null)
     goToProfile("choose")
   }
 
@@ -106,8 +106,16 @@ export default function SetupPage() {
   }
 
   async function handleProfileSubmit(values: ProfileValues) {
-    await saveProfile({ name: values.name, email: values.email })
-    navigate("/dashboard", { replace: true })
+    setError(null)
+    try {
+      if (prevStep !== "cloud-form") {
+        setAppMode("local")
+      }
+      await saveProfile({ name: values.name.trim(), email: values.email.trim() })
+      navigate("/dashboard", { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save profile.")
+    }
   }
 
   const stepTitle: Record<Step, string> = {
@@ -269,17 +277,19 @@ export default function SetupPage() {
                 </button>{" "}
                 avatar. {isCloudProfile ? "It is stored in your connected Turso database." : "It is stored only on this device."}
               </p>
+              {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   className="flex-1"
-                  onClick={() => setStep(prevStep)}
+                  onClick={() => { setError(null); setStep(prevStep) }}
+                  disabled={profileForm.formState.isSubmitting}
                 >
                   Back
                 </Button>
-                <Button type="submit" className="flex-1">
-                  Get started
+                <Button type="submit" className="flex-1" disabled={profileForm.formState.isSubmitting}>
+                  {profileForm.formState.isSubmitting ? "Saving..." : "Get started"}
                 </Button>
               </div>
             </form>

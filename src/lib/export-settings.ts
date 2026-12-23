@@ -22,7 +22,12 @@ export async function getPdfFooterTemplate(): Promise<string> {
 }
 
 /** Persists the PDF footer template and syncs it in cloud mode. */
-export async function setPdfFooterTemplate(template: string): Promise<void> {
+export async function setPdfFooterTemplate(
+  template: string,
+  options: { sync?: boolean } = {}
+): Promise<void> {
   await setSetting(FOOTER_TEMPLATE_KEY, template)
-  backgroundSync()
+  if (options.sync !== false) {
+    backgroundSync()
+  }
 }

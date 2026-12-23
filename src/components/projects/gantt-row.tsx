@@ -103,11 +103,12 @@ export function GanttRow({ item, weekCount, currentWeekNum, onEdit, onDelete }: 
     )
   }
 
-  const cols       = `320px 120px repeat(${weekCount}, minmax(72px, 1fr))`
+  const safeWeeks  = Math.max(1, weekCount)
+  const cols       = `320px 120px repeat(${safeWeeks}, minmax(72px, 1fr))`
   const opacity    = STATUS_OPACITY[item.status]
   const isDone     = item.status === "done"
-  const startWeek  = Math.max(1, Math.min(item.start_week, weekCount))
-  const endWeek    = Math.max(startWeek, Math.min(item.end_week, weekCount))
+  const startWeek  = Math.max(1, Math.min(item.start_week, safeWeeks))
+  const endWeek    = Math.max(startWeek, Math.min(item.end_week, safeWeeks))
   const colStart   = startWeek + 2
   const colEnd     = endWeek   + 3
   const color      = item.phase?.color ?? "#94a3b8"

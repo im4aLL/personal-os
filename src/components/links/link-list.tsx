@@ -54,24 +54,24 @@ export function LinkList() {
   // (it runs on mount with empty search + null tag), so no separate
   // mount effect here — that would double-fetch on startup.
 
+  // Derive effective search so clearing search (e.g. clicking a tag) takes effect
+  // immediately without waiting for the 300ms debounce and without double-fetching.
+  const effectiveSearch = search.trim() === "" ? "" : debouncedSearch.trim()
+
   // Search / filter — scroll back to top when results change.
   // This is the single first-page load path (mount + search + tag + all).
   useEffect(() => {
-    // H2: handleTagClick clears `search` synchronously but debouncedSearch
-    // lags ~300ms. Without this guard the stale non-empty value would hit
-    // the search branch below and clear the just-applied tag.
-    if (search.trim() === "" && debouncedSearch.trim() !== "") return
     try { virtualizer.scrollToIndex(0) } catch { /* empty list */ }
-    if (debouncedSearch.trim()) {
+    if (effectiveSearch) {
       setActiveTag(null)
-      void searchLinks(debouncedSearch.trim())
+      void searchLinks(effectiveSearch)
     } else if (activeTag) {
       void filterByTag(activeTag)
     } else {
       void loadLinks()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, activeTag])
+  }, [effectiveSearch, activeTag])
 
   // Infinite scroll — load the next cursor page when the sentinel appears
   useEffect(() => {
@@ -95,14 +95,6 @@ export function LinkList() {
     const next = activeTag === tag ? null : tag
     setSearch("")
     setActiveTag(next)
-    // Apply the tag immediately so it works even with text in the box.
-    // The effect above ignores the lagging stale debounce for this render,
-    // and its settled run refetches the same tag page (harmless duplicate).
-    if (next) {
-      void filterByTag(next)
-    } else {
-      void loadLinks()
-    }
   }
 
   return (

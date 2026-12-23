@@ -34,6 +34,16 @@ function buildGroups(logs: WorkLogWithTags[]): WeekGroup[] {
   return groupByWeek(logs)
 }
 
+let workLogsGeneration = 0
+
+function matchesWorkLogFilter(log: WorkLogWithTags, filter: WorkLogFilter): boolean {
+  const q = filter.query?.trim().toLowerCase()
+  if (q && !log.title.toLowerCase().includes(q)) return false
+  if (filter.dateFrom && log.end_date < filter.dateFrom) return false
+  if (filter.dateTo && log.start_date > filter.dateTo) return false
+  return true
+}
+
 export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
   logs:    [],
   groups:  [],
@@ -42,39 +52,49 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
   filter:  {},
 
   loadWorkLogs: async () => {
+    const gen = ++workLogsGeneration
     set({ loading: true })
     try {
       const [logs, allTags] = await Promise.all([getWorkLogs(), getAllUsedTags()])
+      if (gen !== workLogsGeneration) return
       set({ logs, groups: buildGroups(logs), allTags, loading: false })
     } catch (err) {
+      if (gen !== workLogsGeneration) return
       console.error("Failed to load work logs:", err)
       set({ loading: false })
     }
   },
 
   refreshWorkLogs: async () => {
+    const gen = ++workLogsGeneration
     try {
       const filter = get().filter
       const [logs, allTags] = await Promise.all([getWorkLogs(filter), getAllUsedTags()])
+      if (gen !== workLogsGeneration) return
       set({ logs, groups: buildGroups(logs), allTags })
     } catch (err) {
+      if (gen !== workLogsGeneration) return
       console.error("Failed to refresh work logs:", err)
     }
   },
 
   applyFilter: async (filter: WorkLogFilter) => {
+    const gen = ++workLogsGeneration
     set({ filter })
     try {
       const logs = await getWorkLogs(filter)
+      if (gen !== workLogsGeneration) return
       set({ logs, groups: buildGroups(logs) })
     } catch (err) {
+      if (gen !== workLogsGeneration) return
       console.error("Failed to filter work logs:", err)
     }
   },
 
   addWorkLog: (log) =>
     set(s => {
-      const logs = [log, ...s.logs].sort(byStartDateDesc)
+      if (!matchesWorkLogFilter(log, s.filter)) return s
+      const logs = [log, ...s.logs.filter(l => l.id !== log.id)].sort(byStartDateDesc)
       return { logs, groups: buildGroups(logs) }
     }),
 
@@ -82,6 +102,7 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
     set(s => {
       const logs = s.logs
         .map(l => l.id === id ? { ...l, ...patch } : l)
+        .filter(l => matchesWorkLogFilter(l, s.filter))
         .sort(byStartDateDesc)
       return { logs, groups: buildGroups(logs) }
     }),
@@ -97,11 +118,14 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
     set({ allTags })
   },
 
-  reset: () => set({
-    logs:    [],
-    groups:  [],
-    allTags: [],
-    loading: true,
-    filter:  {},
-  }),
+  reset: () => {
+    workLogsGeneration++
+    set({
+      logs:    [],
+      groups:  [],
+      allTags: [],
+      loading: true,
+      filter:  {},
+    })
+  },
 }))

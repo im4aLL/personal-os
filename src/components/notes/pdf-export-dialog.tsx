@@ -81,7 +81,11 @@ export function PdfExportDialog({ open, onOpenChange, onConfirm }: PdfExportDial
               <button
                 type="button"
                 className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                onClick={() => getPdfFooterTemplate().then(setFooterTemplate)}
+                onClick={() =>
+                  void getPdfFooterTemplate()
+                    .then(setFooterTemplate)
+                    .catch(() => setFooterTemplate(DEFAULT_PDF_FOOTER_TEMPLATE))
+                }
               >
                 Reset to global setting
               </button>

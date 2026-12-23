@@ -196,6 +196,25 @@ export async function deletePhase(id: string): Promise<void> {
   backgroundSync()
 }
 
+export async function reorderPhases(orderedIds: string[]): Promise<void> {
+  if (orderedIds.length === 0) return
+  const db         = await getDb()
+  const updated_at = new Date().toISOString()
+  for (let i = 0; i < orderedIds.length; i++) {
+    await db.execute(
+      "UPDATE project_phases SET position = $1, updated_at = $2 WHERE id = $3",
+      [i, updated_at, orderedIds[i]]
+    )
+  }
+  await safeTursoBatch(
+    orderedIds.map((id, i) => ({
+      sql:  "UPDATE project_phases SET position = ?, updated_at = ? WHERE id = ?",
+      args: [i, updated_at, id],
+    }))
+  )
+  backgroundSync()
+}
+
 // ── Work items ────────────────────────────────────────────────────────────────
 
 export interface ProjectProgress {

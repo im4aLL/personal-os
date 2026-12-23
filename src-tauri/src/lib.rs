@@ -6,44 +6,210 @@ struct LinkMetadata {
     favicon_url: String,
 }
 
+const MAX_HTML_BYTES: usize = 65_536;
+const MAX_REDIRECTS: usize = 5;
+
 /// Fetches the HTML title and favicon URL for an HTTP or HTTPS link.
 #[tauri::command]
 async fn fetch_link_metadata(url: String) -> Result<LinkMetadata, String> {
-    if !is_http_url(&url) {
-        return Err("Only http:// and https:// URLs are supported".to_string());
-    }
+    let mut current_url = parse_and_validate_public_url(&url)?;
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
         .user_agent("Mozilla/5.0 (compatible; personal-os/1.0)")
         .build()
         .map_err(|e| e.to_string())?;
 
-    let resp = client
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| format!("Fetch failed: {e}"))?;
+    let mut resp = {
+        let mut hops = 0usize;
+        loop {
+            resolve_and_validate_host(&current_url).await?;
 
-    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
-    let slice = &bytes[..bytes.len().min(50_000)];
-    let html  = String::from_utf8_lossy(slice);
+            let response = client
+                .get(current_url.clone())
+                .send()
+                .await
+                .map_err(|e| format!("Fetch failed: {e}"))?;
 
-    let title = extract_title(&html)
-        .unwrap_or_else(|| extract_domain(&url));
+            if let Some(remote) = response.remote_addr() {
+                if is_disallowed_ip(remote.ip()) {
+                    return Err("Blocked request to private or local network address".to_string());
+                }
+            }
 
-    let domain      = extract_domain(&url);
-    let favicon_url = format!("https://www.google.com/s2/favicons?domain={domain}&sz=32");
+            if response.status().is_redirection() {
+                if hops >= MAX_REDIRECTS {
+                    return Err("Too many redirects".to_string());
+                }
+                let Some(location) = response
+                    .headers()
+                    .get(reqwest::header::LOCATION)
+                    .and_then(|v| v.to_str().ok())
+                else {
+                    break response;
+                };
+                let next_url = current_url
+                    .join(location)
+                    .map_err(|_| "Invalid redirect URL".to_string())?;
+                validate_public_url(&next_url)?;
+                current_url = next_url;
+                hops += 1;
+                continue;
+            }
+
+            break response;
+        }
+    };
+
+    let host = current_url
+        .host_str()
+        .ok_or_else(|| "URL must include a host".to_string())?
+        .to_string();
+
+    let is_html = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(is_html_content_type)
+        .unwrap_or(true);
+
+    let title = if is_html {
+        let mut buf = Vec::new();
+        while buf.len() < MAX_HTML_BYTES {
+            match resp.chunk().await.map_err(|e| e.to_string())? {
+                Some(chunk) => {
+                    let remaining = MAX_HTML_BYTES - buf.len();
+                    let take = chunk.len().min(remaining);
+                    buf.extend_from_slice(&chunk[..take]);
+                }
+                None => break,
+            }
+        }
+        let html = String::from_utf8_lossy(&buf);
+        extract_title(&html).unwrap_or_else(|| host.clone())
+    } else {
+        host.clone()
+    };
+
+    let favicon_url = build_favicon_url(&host)?;
 
     Ok(LinkMetadata { title, favicon_url })
 }
 
-/// Returns true when the URL uses an HTTP or HTTPS scheme.
-fn is_http_url(url: &str) -> bool {
-    let trimmed = url.trim();
-    trimmed.len() > 7
-        && (trimmed[..7].eq_ignore_ascii_case("http://")
-            || (trimmed.len() > 8 && trimmed[..8].eq_ignore_ascii_case("https://")))
+fn is_html_content_type(content_type: &str) -> bool {
+    let media_type = content_type.split(';').next().unwrap_or("").trim();
+    media_type.eq_ignore_ascii_case("text/html")
+        || media_type.eq_ignore_ascii_case("application/xhtml+xml")
+}
+
+fn is_disallowed_ipv4(ip: std::net::Ipv4Addr) -> bool {
+    let octets = ip.octets();
+    ip.is_loopback()
+        || ip.is_private()
+        || ip.is_link_local()
+        || ip.is_broadcast()
+        || ip.is_unspecified()
+        || ip.is_multicast()
+        || ip.is_documentation()
+        || octets[0] == 0
+        || (octets[0] == 100 && (octets[1] & 0b1100_0000) == 64) // CGNAT 100.64.0.0/10
+        || (octets[0] == 198 && (octets[1] == 18 || octets[1] == 19)) // Benchmarking 198.18.0.0/15
+        || octets[0] >= 240
+}
+
+fn is_disallowed_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => is_disallowed_ipv4(v4),
+        std::net::IpAddr::V6(v6) => {
+            if let Some(mapped) = v6.to_ipv4_mapped() {
+                return is_disallowed_ipv4(mapped);
+            }
+            let seg0 = v6.segments()[0];
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (seg0 & 0xfe00) == 0xfc00 // Unique local fc00::/7
+                || (seg0 & 0xffc0) == 0xfe80 // Link-local fe80::/10
+                || (seg0 & 0xffc0) == 0xfec0 // Deprecated site-local fec0::/10
+        }
+    }
+}
+
+fn validate_public_url(parsed: &reqwest::Url) -> Result<(), String> {
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("Only http:// and https:// URLs are supported".to_string());
+    }
+
+    let Some(raw_host) = parsed.host_str() else {
+        return Err("URL must include a valid host".to_string());
+    };
+
+    let host_unbracketed = raw_host
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(raw_host);
+
+    if let Ok(ip) = host_unbracketed.parse::<std::net::IpAddr>() {
+        if is_disallowed_ip(ip) {
+            return Err("Blocked request to private or local IP address".to_string());
+        }
+        return Ok(());
+    }
+
+    let lower = host_unbracketed.trim_end_matches('.').to_ascii_lowercase();
+    if lower.is_empty()
+        || lower == "localhost"
+        || lower.ends_with(".localhost")
+        || lower.ends_with(".local")
+        || lower.ends_with(".internal")
+    {
+        return Err("Blocked request to local or internal host".to_string());
+    }
+
+    Ok(())
+}
+
+fn parse_and_validate_public_url(raw: &str) -> Result<reqwest::Url, String> {
+    let parsed = reqwest::Url::parse(raw.trim())
+        .map_err(|_| "Only valid http:// and https:// URLs are supported".to_string())?;
+    validate_public_url(&parsed)?;
+    Ok(parsed)
+}
+
+async fn resolve_and_validate_host(url: &reqwest::Url) -> Result<(), String> {
+    use std::net::ToSocketAddrs;
+
+    let Some(host) = url.host_str() else {
+        return Err("URL must include a valid host".to_string());
+    };
+    let port = url.port_or_known_default().unwrap_or(80);
+    let addr = format!("{host}:{port}");
+
+    let ips = tauri::async_runtime::spawn_blocking(move || {
+        addr.to_socket_addrs()
+            .map(|iter| iter.map(|sa| sa.ip()).collect::<Vec<_>>())
+    })
+    .await
+    .map_err(|e| format!("DNS lookup failed: {e}"))?
+    .map_err(|e| format!("DNS lookup failed: {e}"))?;
+
+    if ips.is_empty() {
+        return Err("Host did not resolve to any IP address".to_string());
+    }
+    if ips.iter().any(|&ip| is_disallowed_ip(ip)) {
+        return Err("Blocked request to private or local network address".to_string());
+    }
+    Ok(())
+}
+
+fn build_favicon_url(host: &str) -> Result<String, String> {
+    let url = reqwest::Url::parse_with_params(
+        "https://www.google.com/s2/favicons",
+        &[("domain", host), ("sz", "32")],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(url.into())
 }
 
 /// Finds the first byte offset of an ASCII needle in a haystack, ignoring ASCII case.
@@ -107,21 +273,77 @@ fn extract_title(html: &str) -> Option<String> {
     Some(decode_html_entities(raw))
 }
 
+/// Decodes common named and numeric HTML entities in a single pass (no double-decoding).
 fn decode_html_entities(s: &str) -> String {
-    s.replace("&amp;",  "&")
-     .replace("&lt;",   "<")
-     .replace("&gt;",   ">")
-     .replace("&quot;", "\"")
-     .replace("&#39;",  "'")
-     .replace("&apos;", "'")
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+
+    while let Some(amp_idx) = rest.find('&') {
+        out.push_str(&rest[..amp_idx]);
+        let after_amp = &rest[amp_idx + 1..];
+
+        let max_scan = after_amp.len().min(16);
+        let decoded = after_amp.as_bytes()[..max_scan]
+            .iter()
+            .position(|&b| b == b';')
+            .and_then(|semi_idx| {
+                let entity = &after_amp[..semi_idx];
+                decode_single_entity(entity).map(|val| (val, semi_idx))
+            });
+
+        if let Some((val, semi_idx)) = decoded {
+            out.push_str(&val);
+            rest = &after_amp[semi_idx + 1..];
+        } else {
+            out.push('&');
+            rest = after_amp;
+        }
+    }
+
+    out.push_str(rest);
+    out
 }
 
-fn extract_domain(url: &str) -> String {
-    url.split("//")
-       .nth(1)
-       .and_then(|s| s.split('/').next())
-       .unwrap_or(url)
-       .to_string()
+fn decode_single_entity(entity: &str) -> Option<String> {
+    if let Some(num) = entity.strip_prefix('#') {
+        let code = if let Some(hex) = num.strip_prefix('x').or_else(|| num.strip_prefix('X')) {
+            u32::from_str_radix(hex, 16).ok()?
+        } else {
+            num.parse::<u32>().ok()?
+        };
+        if code == 0 {
+            return None;
+        }
+        return char::from_u32(code).map(|c| c.to_string());
+    }
+
+    let replacement = match entity {
+        "amp" => "&",
+        "lt" => "<",
+        "gt" => ">",
+        "quot" => "\"",
+        "apos" => "'",
+        "nbsp" => "\u{00A0}",
+        "ndash" => "–",
+        "mdash" => "—",
+        "lsquo" => "‘",
+        "rsquo" => "’",
+        "ldquo" => "“",
+        "rdquo" => "”",
+        "hellip" => "…",
+        "bull" => "•",
+        "middot" => "·",
+        "copy" => "©",
+        "reg" => "®",
+        "trade" => "™",
+        "laquo" => "«",
+        "raquo" => "»",
+        "times" => "×",
+        "divide" => "÷",
+        _ => return None,
+    };
+
+    Some(replacement.to_string())
 }
 
 #[tauri::command]
@@ -249,7 +471,18 @@ pub fn run() {
         migration(11, "sync_tombstones_and_phase_updated_at",  include_str!("../migrations/011_sync_tombstones_and_phase_updated_at.sql")),
     ];
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
@@ -295,13 +528,37 @@ mod tests {
     }
 
     #[test]
-    fn is_http_url_accepts_only_http_and_https() {
-        assert!(is_http_url("https://example.com"));
-        assert!(is_http_url("HTTP://example.com/path"));
-        assert!(!is_http_url("file:///etc/passwd"));
-        assert!(!is_http_url("javascript:alert(1)"));
-        assert!(!is_http_url("httpfoo://example.com"));
-        assert!(!is_http_url("https://"));
+    fn decode_html_entities_single_pass_and_extended_entities() {
+        assert_eq!(decode_html_entities("&amp;lt;script&amp;gt;"), "&lt;script&gt;");
+        assert_eq!(decode_html_entities("A &ndash; B &mdash; C&rsquo;s &#x27;ok&#39;"), "A – B — C’s 'ok'");
+        assert_eq!(decode_html_entities("İstanbul &unknown; &amp;"), "İstanbul &unknown; &");
+    }
+
+    #[test]
+    fn parse_and_validate_public_url_blocks_schemes_and_private_hosts() {
+        assert!(parse_and_validate_public_url("https://example.com").is_ok());
+        assert!(parse_and_validate_public_url("HTTP://example.com/path").is_ok());
+        assert!(parse_and_validate_public_url("file:///etc/passwd").is_err());
+        assert!(parse_and_validate_public_url("javascript:alert(1)").is_err());
+        assert!(parse_and_validate_public_url("httpfoo://example.com").is_err());
+        assert!(parse_and_validate_public_url("https://").is_err());
+        assert!(parse_and_validate_public_url("http://127.0.0.1/admin").is_err());
+        assert!(parse_and_validate_public_url("http://169.254.169.254/latest/meta-data").is_err());
+        assert!(parse_and_validate_public_url("http://10.0.0.1/").is_err());
+        assert!(parse_and_validate_public_url("http://192.168.1.1/").is_err());
+        assert!(parse_and_validate_public_url("http://[::1]/").is_err());
+        assert!(parse_and_validate_public_url("http://localhost:8080/").is_err());
+    }
+
+    #[test]
+    fn build_favicon_url_uses_only_host() {
+        let parsed = parse_and_validate_public_url("https://user:secret@example.com:8443/path?token=abc#frag").unwrap();
+        let host = parsed.host_str().unwrap();
+        assert_eq!(host, "example.com");
+        assert_eq!(
+            build_favicon_url(host).unwrap(),
+            "https://www.google.com/s2/favicons?domain=example.com&sz=32"
+        );
     }
 
     #[test]

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
+import { toast } from "sonner"
 
 import {
   AlertDialog,
@@ -38,13 +39,20 @@ interface WorkLogItemProps {
 }
 
 export function WorkLogItem({ log, onEdit }: WorkLogItemProps) {
-  const { removeWorkLog } = useWorkLogsStore.getState()
+  const { removeWorkLog, reloadTags, refreshWorkLogs } = useWorkLogsStore.getState()
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   async function handleDelete() {
     setDeleteConfirmOpen(false)
     removeWorkLog(log.id)
-    await deleteWorkLog(log.id)
+    try {
+      await deleteWorkLog(log.id)
+      await reloadTags()
+    } catch (err) {
+      console.error("Failed to delete work log:", err)
+      toast.error("Failed to delete work log entry")
+      await refreshWorkLogs()
+    }
   }
 
   return (

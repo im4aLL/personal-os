@@ -59,12 +59,38 @@ export function NavUser() {
   const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
-    getProfile().then(setProfile)
+    let cancelled = false
+    const loadProfile = () => {
+      getProfile()
+        .then(next => {
+          if (!cancelled) setProfile(next)
+        })
+        .catch(err => console.warn("Failed to load profile:", err))
+    }
+
+    loadProfile()
+    window.addEventListener("personal-os:synced", loadProfile)
+    return () => {
+      cancelled = true
+      window.removeEventListener("personal-os:synced", loadProfile)
+    }
   }, [])
 
   useEffect(() => {
+    let cancelled = false
     if (profile?.email) {
-      gravatarUrl(profile.email).then(setAvatarSrc)
+      gravatarUrl(profile.email)
+        .then(url => {
+          if (!cancelled) setAvatarSrc(url)
+        })
+        .catch(() => {
+          if (!cancelled) setAvatarSrc("")
+        })
+    } else {
+      setAvatarSrc("")
+    }
+    return () => {
+      cancelled = true
     }
   }, [profile])
 

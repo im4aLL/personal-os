@@ -1,4 +1,4 @@
-import { KeyboardEvent, useState } from "react"
+import { KeyboardEvent, useEffect, useRef, useState } from "react"
 import { Input } from "#components/ui/input"
 import { cn } from "#lib/utils"
 
@@ -10,19 +10,55 @@ interface ResourceNameInputProps {
 
 export function ResourceNameInput({ value, suggestions, onChange }: ResourceNameInputProps) {
   const [showDropdown, setShowDropdown] = useState(false)
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const filtered = suggestions.filter(
     s => s.toLowerCase().includes(value.toLowerCase()) && s.toLowerCase() !== value.toLowerCase()
   )
+  const dropdownVisible = showDropdown && filtered.length > 0
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        clearTimeout(blurTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!dropdownVisible) return
+    function handleDocumentKeyDown(e: globalThis.KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        e.stopPropagation()
+        setShowDropdown(false)
+      }
+    }
+    document.addEventListener("keydown", handleDocumentKeyDown, true)
+    return () => document.removeEventListener("keydown", handleDocumentKeyDown, true)
+  }, [dropdownVisible])
+
+  function clearBlurTimer() {
+    if (blurTimerRef.current !== null) {
+      clearTimeout(blurTimerRef.current)
+      blurTimerRef.current = null
+    }
+  }
 
   function select(name: string) {
+    clearBlurTimer()
     onChange(name)
     setShowDropdown(false)
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Escape") setShowDropdown(false)
-    else if (e.key === "Enter") setShowDropdown(false)
+    if (e.key === "Escape" && dropdownVisible) {
+      e.preventDefault()
+      e.stopPropagation()
+      setShowDropdown(false)
+    } else if (e.key === "Enter") {
+      setShowDropdown(false)
+    }
   }
 
   return (
@@ -32,11 +68,20 @@ export function ResourceNameInput({ value, suggestions, onChange }: ResourceName
         value={value}
         onChange={e => { onChange(e.target.value); setShowDropdown(true) }}
         onKeyDown={handleKeyDown}
-        onFocus={() => setShowDropdown(true)}
-        onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+        onFocus={() => {
+          clearBlurTimer()
+          setShowDropdown(true)
+        }}
+        onBlur={() => {
+          clearBlurTimer()
+          blurTimerRef.current = setTimeout(() => {
+            blurTimerRef.current = null
+            setShowDropdown(false)
+          }, 150)
+        }}
       />
 
-      {showDropdown && filtered.length > 0 && (
+      {dropdownVisible && (
         <div className={cn(
           "absolute left-0 top-full z-50 mt-1 w-full max-h-48 overflow-y-auto",
           "rounded-md border bg-popover shadow-md",

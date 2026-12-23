@@ -247,6 +247,9 @@ async function runFullSync(options: { silent?: boolean } = {}): Promise<void> {
     useLinksStore.getState().refreshLinks()
     useWorkLogsStore.getState().refreshWorkLogs()
     useProjectsStore.getState().refreshProjects()
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("personal-os:synced"))
+    }
   }
 }
 

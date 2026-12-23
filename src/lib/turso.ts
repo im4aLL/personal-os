@@ -21,11 +21,17 @@ function getConfig() {
   }
 }
 
+const TURSO_REQUEST_TIMEOUT_MS = 15_000
+
 /** Converts a JS value to a Turso pipeline argument object. */
 function toArg(val: unknown): TursoArg {
   if (val === null || val === undefined) return { type: "null" }
-  if (typeof val === "number")
+  if (typeof val === "number") {
+    if (!Number.isFinite(val)) {
+      throw new Error(`Invalid non-finite numeric SQL argument: ${val}`)
+    }
     return { type: Number.isInteger(val) ? "integer" : "real", value: String(val) }
+  }
   return { type: "text", value: String(val) }
 }
 
@@ -55,6 +61,7 @@ export async function tursoBatch(
     method:  "POST",
     headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ requests }),
+    signal: AbortSignal.timeout(TURSO_REQUEST_TIMEOUT_MS),
   })
   if (!res.ok) throw new Error(`Turso HTTP ${res.status}: ${await res.text()}`)
   const data = await res.json()

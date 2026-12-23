@@ -43,7 +43,12 @@ const router = createHashRouter([
       { path: "projects",   element: <ProjectsPage /> },
       { path: "work-log",   element: <WorkLogPage /> },
       { path: "notes",      element: <NotesPage /> },
+      { path: "*",          element: <Navigate to="/dashboard" replace /> },
     ],
+  },
+  {
+    path: "*",
+    element: <Navigate to="/dashboard" replace />,
   },
 ])
 

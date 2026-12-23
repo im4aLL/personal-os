@@ -5,8 +5,8 @@ import { getAppMode } from "#lib/config"
 const LOCAL_DB = "sqlite:personal-os-local.db"
 const CLOUD_DB = "sqlite:personal-os-cloud.db"
 
-let _localDb: Database | null = null
-let _cloudDb: Database | null = null
+let _localDbPromise: Promise<Database> | null = null
+let _cloudDbPromise: Promise<Database> | null = null
 
 /** Opens a SQLite database connection and enables connection-scoped foreign keys. */
 async function openDb(url: string): Promise<Database> {
@@ -16,25 +16,53 @@ async function openDb(url: string): Promise<Database> {
   return db
 }
 
-/** Opens (or returns the cached) SQLite database for the current app mode. */
-export async function getDb(): Promise<Database> {
-  if (getAppMode() === "cloud") {
-    if (!_cloudDb) _cloudDb = await openDb(CLOUD_DB)
-    return _cloudDb
+function getLocalDb(): Promise<Database> {
+  if (!_localDbPromise) {
+    const p = openDb(LOCAL_DB).catch(err => {
+      if (_localDbPromise === p) _localDbPromise = null
+      throw err
+    })
+    _localDbPromise = p
   }
-  if (!_localDb) _localDb = await openDb(LOCAL_DB)
-  return _localDb
+  return _localDbPromise
+}
+
+function getCloudDb(): Promise<Database> {
+  if (!_cloudDbPromise) {
+    const p = openDb(CLOUD_DB).catch(err => {
+      if (_cloudDbPromise === p) _cloudDbPromise = null
+      throw err
+    })
+    _cloudDbPromise = p
+  }
+  return _cloudDbPromise
+}
+
+/** Opens (or returns the cached) SQLite database for the current app mode. */
+export function getDb(): Promise<Database> {
+  return getAppMode() === "cloud" ? getCloudDb() : getLocalDb()
 }
 
 /** Closes any open SQLite database pools and clears cached handles. */
 export async function closeDb(): Promise<void> {
-  const local = _localDb
-  const cloud = _cloudDb
-  _localDb = null
-  _cloudDb = null
+  const localPromise = _localDbPromise
+  const cloudPromise = _cloudDbPromise
+  _localDbPromise = null
+  _cloudDbPromise = null
+
+  const closeHandle = async (promise: Promise<Database> | null, label: string) => {
+    if (!promise) return
+    try {
+      const db = await promise
+      await db.close()
+    } catch (err) {
+      console.warn(`Failed to close ${label} DB:`, err)
+    }
+  }
+
   await Promise.all([
-    local?.close().catch(err => console.warn("Failed to close local DB:", err)),
-    cloud?.close().catch(err => console.warn("Failed to close cloud DB:", err)),
+    closeHandle(localPromise, "local"),
+    closeHandle(cloudPromise, "cloud"),
   ])
 }
 
@@ -45,8 +73,8 @@ export function resetDb(): void {
 
 /** Flushes WAL frames to the main DB file and copies it to destPath. */
 export async function exportDb(destPath: string): Promise<void> {
-  if (!_localDb) _localDb = await openDb(LOCAL_DB)
-  await _localDb.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+  const db = await getLocalDb()
+  await db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
   await invoke("export_db", { dest: destPath })
 }
 

@@ -21,8 +21,19 @@ export function ProjectHeader({ project }: ProjectHeaderProps) {
   const [editOpen,    setEditOpen]    = useState(false)
   const [phaseOpen,   setPhaseOpen]   = useState(false)
   const [addItemOpen, setAddItemOpen] = useState(false)
+  const [addingSeparator, setAddingSeparator] = useState(false)
 
   const dateRange = getProjectDateRange(project.start_date, project.week_count)
+
+  async function handleAddSeparator() {
+    if (addingSeparator) return
+    setAddingSeparator(true)
+    try {
+      await addSeparator()
+    } finally {
+      setAddingSeparator(false)
+    }
+  }
 
   return (
     <>
@@ -48,7 +59,7 @@ export function ProjectHeader({ project }: ProjectHeaderProps) {
             <Plus className="size-3.5" />
             Add item
           </Button>
-          <Button variant="ghost" size="sm" onClick={addSeparator}>
+          <Button variant="ghost" size="sm" disabled={addingSeparator} onClick={() => void handleAddSeparator()}>
             <SeparatorHorizontal className="size-3.5" />
             Separator
           </Button>

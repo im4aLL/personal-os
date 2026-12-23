@@ -62,13 +62,14 @@ export function WorkItemDialog({ open, onOpenChange, item }: WorkItemDialogProps
       setStatus(item.status)
       setComment(item.comment ?? "")
     } else {
-      setPhaseId(phases[0]?.id ?? "")
+      const currentPhases = useProjectsStore.getState().phases
+      setPhaseId(currentPhases[0]?.id ?? "")
       setTitle(""); setPerson(""); setJiraTicket(""); setStartW("1"); setEndW("1")
       setStatus("pending"); setComment("")
     }
     setError("")
     setConfirmDeleteOpen(false)
-  }, [open, item, phases])
+  }, [open, item])
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
@@ -92,9 +93,11 @@ export function WorkItemDialog({ open, onOpenChange, item }: WorkItemDialogProps
         const phase = phases.find(p => p.id === phaseId) ?? null
         patchWorkItem(item.id, { ...patch, phase })
       } else {
+        const currentItems = useProjectsStore.getState().workItems
+        const nextPosition = currentItems.reduce((max, w) => Math.max(max, w.position), -1) + 1
         await addWorkItem({
           ...patch, is_separator: false,
-          position: workItems.length,
+          position: nextPosition,
         })
       }
       onOpenChange(false)
