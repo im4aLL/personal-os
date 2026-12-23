@@ -47,7 +47,6 @@ export function WorkLogList() {
   const [search,     setSearch]     = useState("")
   const [dateFrom,   setDateFrom]   = useState("")
   const [dateTo,     setDateTo]     = useState("")
-  const hasMountedRef = useRef(false)
 
   const [debouncedSearch] = useDebounce(search, 300)
 
@@ -67,16 +66,20 @@ export function WorkLogList() {
     onNew: openCreate,
   })
 
+  const lastFilterRef = useRef({ query: "", dateFrom: "", dateTo: "" })
+
   useEffect(() => { loadWorkLogs() }, [loadWorkLogs])
 
-  // Re-apply filter whenever search or dates change after initial mount
+  // Re-apply filter whenever search or dates actually change after initial mount
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true
+    const query = debouncedSearch.trim()
+    const prev = lastFilterRef.current
+    if (prev.query === query && prev.dateFrom === dateFrom && prev.dateTo === dateTo) {
       return
     }
-    applyFilter({
-      query:    debouncedSearch.trim() || undefined,
+    lastFilterRef.current = { query, dateFrom, dateTo }
+    void applyFilter({
+      query:    query    || undefined,
       dateFrom: dateFrom || undefined,
       dateTo:   dateTo   || undefined,
     })

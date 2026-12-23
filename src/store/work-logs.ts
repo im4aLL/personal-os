@@ -53,7 +53,7 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
 
   loadWorkLogs: async () => {
     const gen = ++workLogsGeneration
-    set({ loading: true })
+    set({ loading: true, filter: {} })
     try {
       const [logs, allTags] = await Promise.all([getWorkLogs(), getAllUsedTags()])
       if (gen !== workLogsGeneration) return
@@ -71,10 +71,11 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
       const filter = get().filter
       const [logs, allTags] = await Promise.all([getWorkLogs(filter), getAllUsedTags()])
       if (gen !== workLogsGeneration) return
-      set({ logs, groups: buildGroups(logs), allTags })
+      set({ logs, groups: buildGroups(logs), allTags, loading: false })
     } catch (err) {
       if (gen !== workLogsGeneration) return
       console.error("Failed to refresh work logs:", err)
+      set({ loading: false })
     }
   },
 
@@ -84,10 +85,11 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
     try {
       const logs = await getWorkLogs(filter)
       if (gen !== workLogsGeneration) return
-      set({ logs, groups: buildGroups(logs) })
+      set({ logs, groups: buildGroups(logs), loading: false })
     } catch (err) {
       if (gen !== workLogsGeneration) return
       console.error("Failed to filter work logs:", err)
+      set({ loading: false })
     }
   },
 
