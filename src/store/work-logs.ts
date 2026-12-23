@@ -18,6 +18,7 @@ interface WorkLogsStore {
   patchWorkLog:    (id: string, patch: Partial<WorkLogWithTags>) => void
   removeWorkLog:   (id: string) => void
   reloadTags:      () => Promise<void>
+  reset:           () => void
 }
 
 function buildGroups(logs: WorkLogWithTags[]): WeekGroup[] {
@@ -84,4 +85,12 @@ export const useWorkLogsStore = create<WorkLogsStore>((set, get) => ({
     const allTags = await getAllUsedTags()
     set({ allTags })
   },
+
+  reset: () => set({
+    logs:    [],
+    groups:  [],
+    allTags: [],
+    loading: true,
+    filter:  {},
+  }),
 }))

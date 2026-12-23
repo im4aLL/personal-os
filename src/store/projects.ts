@@ -45,6 +45,7 @@ interface ProjectsStore {
   removeWorkItem:     (id: string) => Promise<void>
   addSeparator:       () => Promise<void>
   reorderWorkItems:   (orderedIds: string[]) => Promise<void>
+  reset:              () => void
 }
 
 export const useProjectsStore = create<ProjectsStore>((set, get) => ({
@@ -224,4 +225,13 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       set({ workItems: previous })
     }
   },
+
+  reset: () => set({
+    projects:   [],
+    selectedId: null,
+    phases:     [],
+    workItems:  [],
+    loading:    true,
+    progress:   {},
+  }),
 }))

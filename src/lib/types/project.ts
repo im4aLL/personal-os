@@ -15,6 +15,7 @@ export interface ProjectPhase {
   color:      string   // hex e.g. "#93C5FD"
   position:   number
   created_at: string
+  updated_at?: string | null
 }
 
 export interface WorkItem {

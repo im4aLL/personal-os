@@ -94,7 +94,8 @@ export const REMOTE_SCHEMAS = [
     name       TEXT NOT NULL,
     color      TEXT NOT NULL,
     position   INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    updated_at TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_project_phases_project ON project_phases (project_id, position)`,
   `CREATE TABLE IF NOT EXISTS work_items (
@@ -115,12 +116,21 @@ export const REMOTE_SCHEMAS = [
     CONSTRAINT chk_status CHECK (status IN ('pending','in_progress','done'))
   )`,
   `CREATE INDEX IF NOT EXISTS idx_work_items_project ON work_items (project_id, position)`,
+  `CREATE TABLE IF NOT EXISTS sync_tombstones (
+    table_name TEXT NOT NULL,
+    row_id     TEXT NOT NULL,
+    deleted_at TEXT NOT NULL,
+    PRIMARY KEY (table_name, row_id)
+  )`,
   // Additive migration for existing remote tables — ensureRemoteSchema ignores
   // the "duplicate column" error when the column already exists.
   `ALTER TABLE work_items ADD COLUMN jira_ticket TEXT`,
   `ALTER TABLE todos ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE projects ADD COLUMN position INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE project_phases ADD COLUMN updated_at TEXT`,
+  `UPDATE project_phases SET updated_at = created_at WHERE updated_at IS NULL`,
+  `UPDATE work_items SET phase_id = NULL WHERE phase_id IS NOT NULL AND phase_id NOT IN (SELECT id FROM project_phases)`,
 ]
 
 // Applies every remote schema statement. Each statement is independent, so a

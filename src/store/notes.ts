@@ -21,6 +21,7 @@ interface NotesStore {
   patchNoteInList: (id: string, patch: Partial<Note>) => void
   removeNote:      (id: string) => void
   togglePin:       (id: string) => Promise<void>
+  reset:           () => void
 }
 
 export const useNotesStore = create<NotesStore>((set) => ({
@@ -95,4 +96,6 @@ export const useNotesStore = create<NotesStore>((set) => ({
       console.error("Failed to toggle note pin:", err)
     }
   },
+
+  reset: () => set({ notes: [], selectedId: null, loading: true }),
 }))

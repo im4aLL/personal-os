@@ -29,6 +29,7 @@ interface LinksStore {
   patchLinkInList: (id: string, patch: Partial<LinkWithTags>) => void
   removeLink:      (id: string) => void
   reloadTags:      () => Promise<void>
+  reset:           () => void
 }
 
 export const useLinksStore = create<LinksStore>((set, get) => ({
@@ -166,5 +167,19 @@ export const useLinksStore = create<LinksStore>((set, get) => ({
   reloadTags:      async ()      => {
     const allTags = await getAllUsedTags()
     set({ allTags })
+  },
+  reset: () => {
+    linksGeneration++
+    set({
+      links:       [],
+      allTags:     [],
+      loading:     true,
+      mode:        "all",
+      query:       "",
+      tag:         null,
+      cursor:      null,
+      hasMore:     true,
+      loadingMore: false,
+    })
   },
 }))

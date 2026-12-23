@@ -73,18 +73,49 @@ async fn export_db(app: AppHandle, dest: String) -> Result<(), String> {
 
 #[tauri::command]
 async fn import_db(app: AppHandle, src: String) -> Result<(), String> {
+    use std::io::Read;
+
     let app_data_dir = app
         .path()
         .app_data_dir()
         .map_err(|e| e.to_string())?;
 
     let dest = app_data_dir.join("personal-os-local.db");
+    let src_path = std::path::Path::new(&src);
 
-    // Remove stale WAL files so SQLite starts clean with the imported file
+    if dest.exists() {
+        if let (Ok(canon_src), Ok(canon_dest)) = (std::fs::canonicalize(src_path), std::fs::canonicalize(&dest)) {
+            if canon_src == canon_dest {
+                return Err("Cannot import the active database file onto itself".to_string());
+            }
+        }
+    }
+
+    let mut file = std::fs::File::open(src_path)
+        .map_err(|e| format!("Failed to open import file: {e}"))?;
+    let mut header = [0u8; 16];
+    file.read_exact(&mut header)
+        .map_err(|_| "Invalid SQLite database file (file too small)".to_string())?;
+    if &header != b"SQLite format 3\0" {
+        return Err("Invalid SQLite database file (bad header)".to_string());
+    }
+    drop(file);
+
+    let tmp = app_data_dir.join("personal-os-local.db.import.tmp");
+    std::fs::copy(src_path, &tmp).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("Import copy failed: {e}")
+    })?;
+
+    // Remove stale WAL files only after the staged copy succeeds
     let _ = std::fs::remove_file(app_data_dir.join("personal-os-local.db-shm"));
     let _ = std::fs::remove_file(app_data_dir.join("personal-os-local.db-wal"));
 
-    std::fs::copy(&src, &dest).map_err(|e| format!("Import failed: {e}"))?;
+    if let Err(e) = std::fs::rename(&tmp, &dest) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("Import failed: {e}"));
+    }
+
     Ok(())
 }
 
@@ -113,7 +144,8 @@ pub fn run() {
         migration(7, "add_jira_ticket",               include_str!("../migrations/007_add_jira_ticket.sql")),
         migration(8, "add_todo_archived",              include_str!("../migrations/008_add_todo_archived.sql")),
         migration(9, "add_note_pinned",                include_str!("../migrations/009_add_note_pinned.sql")),
-        migration(10, "add_project_position",          include_str!("../migrations/010_add_project_position.sql")),
+        migration(10, "add_project_position",                  include_str!("../migrations/010_add_project_position.sql")),
+        migration(11, "sync_tombstones_and_phase_updated_at",  include_str!("../migrations/011_sync_tombstones_and_phase_updated_at.sql")),
     ];
 
     tauri::Builder::default()

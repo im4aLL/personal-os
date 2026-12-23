@@ -15,6 +15,7 @@ interface TodosStore {
   removeTodo:   (id: string)   => void
   removeTodos:  (ids: string[]) => void
   reorderTodos: (orderedIds: string[]) => void
+  reset:        () => void
 }
 
 export function compareTodos(a: Todo, b: Todo): number {
@@ -74,4 +75,6 @@ export const useTodosStore = create<TodosStore>((set) => ({
     const todos = s.todos.map(t => orderedSet.has(t.id) ? reordered[cursor++] : t)
     return { todos }
   }),
+
+  reset: () => set({ todos: [], loading: true }),
 }))

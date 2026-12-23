@@ -17,10 +17,27 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "#components/ui/sidebar"
+import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "#components/ui/alert-dialog"
 import { clearAll, getAppMode } from "#lib/config"
 import { getProfile, gravatarUrl, type UserProfile } from "#lib/profile"
 import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
-import { exportDb, importDb } from "#lib/db"
+import { cancelPendingNotePushes } from "#lib/notes"
+import { closeDb, exportDb, importDb } from "#lib/db"
+import { useTodosStore } from "#store/todos"
+import { useNotesStore } from "#store/notes"
+import { useLinksStore } from "#store/links"
+import { useWorkLogsStore } from "#store/work-logs"
+import { useProjectsStore } from "#store/projects"
 import { cn } from "#lib/utils"
 import { save, open } from "@tauri-apps/plugin-dialog"
 import { ProfileDialog } from "#components/profile-dialog"
@@ -33,6 +50,7 @@ export function NavUser() {
   const [profile,   setProfile]   = useState<UserProfile | null>(null)
   const [avatarSrc, setAvatarSrc] = useState("")
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
+  const [pendingImportPath, setPendingImportPath] = useState<string | null>(null)
 
   const [syncLabel,  setSyncLabel]  = useState("Sync")
   const [syncing,    setSyncing]    = useState(false)
@@ -64,24 +82,58 @@ export function NavUser() {
   }
 
   async function handleExport() {
-    const dest = await save({
-      defaultPath: "personal-os-backup.db",
-      filters: [{ name: "SQLite Database", extensions: ["db"] }],
-    })
-    if (dest) await exportDb(dest)
+    try {
+      const dest = await save({
+        defaultPath: "personal-os-backup.db",
+        filters: [{ name: "SQLite Database", extensions: ["db"] }],
+      })
+      if (!dest) return
+      await exportDb(dest)
+      toast.success("Database exported successfully")
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      toast.error(`Export failed: ${msg}`)
+    }
   }
 
   async function handleImport() {
-    const src = await open({
-      multiple: false,
-      filters: [{ name: "SQLite Database", extensions: ["db"] }],
-    })
-    if (src) { await importDb(src as string); window.location.reload() }
+    try {
+      const src = await open({
+        multiple: false,
+        filters: [{ name: "SQLite Database", extensions: ["db"] }],
+      })
+      if (!src) return
+      setPendingImportPath(src as string)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      toast.error(`Could not open file dialog: ${msg}`)
+    }
   }
 
-  function handleDisconnect() {
+  async function confirmImport() {
+    if (!pendingImportPath) return
+    const src = pendingImportPath
+    setPendingImportPath(null)
+    try {
+      await importDb(src)
+      toast.success("Database imported successfully")
+      window.location.reload()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      toast.error(`Import failed: ${msg}`)
+    }
+  }
+
+  async function handleDisconnect() {
+    cancelPendingNotePushes()
     resetRemoteSchemaCache()
     clearAll()
+    await closeDb()
+    useTodosStore.getState().reset()
+    useNotesStore.getState().reset()
+    useLinksStore.getState().reset()
+    useWorkLogsStore.getState().reset()
+    useProjectsStore.getState().reset()
     navigate("/setup", { replace: true })
   }
 
@@ -187,6 +239,27 @@ export function NavUser() {
         onOpenChange={setProfileDialogOpen}
         onSaved={setProfile}
       />
+
+      <AlertDialog
+        open={pendingImportPath !== null}
+        onOpenChange={(open) => { if (!open) setPendingImportPath(null) }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Import database?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will replace your current local database with the selected file and reload the app.
+              Export a backup first if you want to keep your existing data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmImport()}>
+              Import
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

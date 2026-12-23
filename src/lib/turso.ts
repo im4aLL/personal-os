@@ -1,4 +1,4 @@
-import { getTursoConfig } from "#lib/config"
+import { getAppMode, getTursoConfig } from "#lib/config"
 import type {
   TursoArg,
   TursoBatchOptions,
@@ -94,4 +94,31 @@ export async function tursoSelect<T>(sql: string, args: unknown[] = []): Promise
     result.cols.forEach((col, i) => { obj[col.name] = parseValue(row[i]) })
     return obj as T
   })
+}
+
+/** Executes a single Turso write, catching errors so offline local writes still succeed. */
+export async function safeTursoExecute(sql: string, args: unknown[] = []): Promise<boolean> {
+  if (getAppMode() !== "cloud") return false
+  try {
+    await tursoExecute(sql, args)
+    return true
+  } catch (err) {
+    console.warn("Remote write failed, will reconcile on next sync:", err)
+    return false
+  }
+}
+
+/** Executes a Turso batch write, catching errors so offline local writes still succeed. */
+export async function safeTursoBatch(
+  stmts: TursoStatement[],
+  options: TursoBatchOptions = {}
+): Promise<boolean> {
+  if (getAppMode() !== "cloud" || stmts.length === 0) return false
+  try {
+    await tursoBatch(stmts, options)
+    return true
+  } catch (err) {
+    console.warn("Remote batch write failed, will reconcile on next sync:", err)
+    return false
+  }
 }

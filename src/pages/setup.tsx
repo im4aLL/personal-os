@@ -5,10 +5,16 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { DatabaseZap, HardDrive, Cloud, UserCircle } from "lucide-react"
 
-import { saveTursoConfig, clearTursoConfig, setAppMode } from "#lib/config"
+import {
+  clearAll,
+  clearTursoConfig,
+  getAppMode,
+  getTursoConfig,
+  saveTursoConfig,
+  setAppMode,
+} from "#lib/config"
 import { saveProfile, getProfile } from "#lib/profile"
-import { tursoBatch, tursoSelect } from "#lib/turso"
-import { applyRemoteSchemaBatch } from "#lib/schema"
+import { tursoSelect } from "#lib/turso"
 import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
 import { Button } from "#components/ui/button"
 import {
@@ -66,12 +72,13 @@ export default function SetupPage() {
   async function handleCloudSubmit(values: CloudValues) {
     setError(null)
     const url = values.url.replace(/\/$/, "")
+    const previousConfig = getTursoConfig()
+    const previousMode = getAppMode()
     try {
       clearTursoConfig()
       resetRemoteSchemaCache()
       saveTursoConfig({ url, token: values.token })
       await tursoSelect("SELECT 1")
-      await applyRemoteSchemaBatch(tursoBatch)
       setAppMode("cloud")
       // Pull existing data (profile, todos) from cloud before deciding next step
       await syncTodos()
@@ -82,6 +89,17 @@ export default function SetupPage() {
         goToProfile("cloud-form")
       }
     } catch (err) {
+      resetRemoteSchemaCache()
+      if (previousMode) {
+        setAppMode(previousMode)
+      } else {
+        clearAll()
+      }
+      if (previousConfig) {
+        saveTursoConfig(previousConfig)
+      } else {
+        clearTursoConfig()
+      }
       setError(err instanceof Error ? err.message : "Could not connect. Check your URL and token.")
     }
   }

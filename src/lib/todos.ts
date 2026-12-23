@@ -1,6 +1,7 @@
 import { getDb } from "#lib/db"
 import { syncTodos } from "#lib/sync"
-import { tursoExecute } from "#lib/turso"
+import { safeTursoBatch } from "#lib/turso"
+import { buildRemoteTombstoneStmts, recordLocalTombstones } from "#lib/tombstones"
 import { getAppMode } from "#lib/config"
 import type { Todo, TodoStatus, CreateTodoInput, UpdateTodoInput } from "#lib/types/todo"
 import { randomUUID } from "#lib/uuid"
@@ -156,16 +157,15 @@ export async function deleteTodo(id: string): Promise<void> {
 export async function deleteTodos(ids: string[]): Promise<void> {
   if (!ids.length) return
   const db = await getDb()
+  const deletedAt = new Date().toISOString()
+  await recordLocalTombstones("todos", ids, deletedAt)
   for (const id of ids) {
     await db.execute("DELETE FROM todos WHERE id = $1", [id])
   }
-  // In cloud mode, delete from Turso immediately — otherwise the next
-  // background sync would see the todos still in the remote and pull them back.
-  if (getAppMode() === "cloud") {
-    for (const id of ids) {
-      await tursoExecute("DELETE FROM todos WHERE id = ?", [id])
-    }
-  }
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("todos", ids, deletedAt),
+    ...ids.map(id => ({ sql: "DELETE FROM todos WHERE id = ?", args: [id] })),
+  ])
   backgroundSync()
 }
 

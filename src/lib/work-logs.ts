@@ -1,6 +1,7 @@
 import { getDb } from "#lib/db"
 import { syncTodos } from "#lib/sync"
-import { tursoExecute } from "#lib/turso"
+import { safeTursoBatch, safeTursoExecute } from "#lib/turso"
+import { buildRemoteTombstoneStmts, recordLocalTombstones } from "#lib/tombstones"
 import { getAppMode } from "#lib/config"
 import { randomUUID } from "#lib/uuid"
 import type {
@@ -90,28 +91,30 @@ export async function createWorkLog(input: CreateWorkLogInput): Promise<WorkLogW
     )
   }
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute(
-      `INSERT OR IGNORE INTO work_logs (id,title,description,start_date,end_date,created_at,updated_at)
+  await safeTursoBatch([
+    {
+      sql: `INSERT OR IGNORE INTO work_logs (id,title,description,start_date,end_date,created_at,updated_at)
        VALUES (?,?,?,?,?,?,?)`,
-      [log.id, log.title, log.description, log.start_date, log.end_date, log.created_at, log.updated_at]
-    )
-    for (const { id: tagId, name } of tagRows) {
-      await tursoExecute(
-        "INSERT OR IGNORE INTO work_log_tags (id,work_log_id,name,created_at) VALUES (?,?,?,?)",
-        [tagId, log.id, name, now]
-      )
-    }
-  }
+      args: [log.id, log.title, log.description, log.start_date, log.end_date, log.created_at, log.updated_at],
+    },
+    ...tagRows.map(({ id: tagId, name }) => ({
+      sql: "INSERT OR IGNORE INTO work_log_tags (id,work_log_id,name,created_at) VALUES (?,?,?,?)",
+      args: [tagId, log.id, name, now],
+    })),
+  ])
 
   backgroundSync()
   return { ...log, tags: input.tags }
 }
 
 export async function updateWorkLog(id: string, input: UpdateWorkLogInput): Promise<void> {
+  const fields = (Object.keys(input) as (keyof UpdateWorkLogInput)[]).filter(
+    f => input[f] !== undefined
+  )
+  if (fields.length === 0) return
+
   const db         = await getDb()
   const updated_at = new Date().toISOString()
-  const fields     = Object.keys(input) as (keyof UpdateWorkLogInput)[]
   const setClauses = fields.map((f, i) => `${f} = $${i + 1}`).join(", ")
   const values     = fields.map(f => input[f] ?? null)
 
@@ -120,25 +123,35 @@ export async function updateWorkLog(id: string, input: UpdateWorkLogInput): Prom
     [...values, updated_at, id]
   )
 
-  if (getAppMode() === "cloud") {
-    const setClouds = fields.map((f) => `${f} = ?`).join(", ")
-    await tursoExecute(
-      `UPDATE work_logs SET ${setClouds}, updated_at = ? WHERE id = ?`,
-      [...values, updated_at, id]
-    )
-  }
+  const setClouds = fields.map((f) => `${f} = ?`).join(", ")
+  await safeTursoExecute(
+    `UPDATE work_logs SET ${setClouds}, updated_at = ? WHERE id = ?`,
+    [...values, updated_at, id]
+  )
 
   backgroundSync()
 }
 
 export async function deleteWorkLog(id: string): Promise<void> {
   const db = await getDb()
+  const deletedAt = new Date().toISOString()
+  const tagRows = await db.select<{ id: string }[]>(
+    "SELECT id FROM work_log_tags WHERE work_log_id = $1",
+    [id]
+  )
+  const tagIds = tagRows.map(t => t.id)
+
+  await recordLocalTombstones("work_logs", [id], deletedAt)
+  await recordLocalTombstones("work_log_tags", tagIds, deletedAt)
+  await db.execute("DELETE FROM work_log_tags WHERE work_log_id = $1", [id])
   await db.execute("DELETE FROM work_logs WHERE id = $1", [id])
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM work_logs WHERE id = ?", [id])
-    await tursoExecute("DELETE FROM work_log_tags WHERE work_log_id = ?", [id])
-  }
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("work_logs", [id], deletedAt),
+    ...buildRemoteTombstoneStmts("work_log_tags", tagIds, deletedAt),
+    { sql: "DELETE FROM work_log_tags WHERE work_log_id = ?", args: [id] },
+    { sql: "DELETE FROM work_logs WHERE id = ?", args: [id] },
+  ])
 
   backgroundSync()
 }
@@ -146,23 +159,52 @@ export async function deleteWorkLog(id: string): Promise<void> {
 export async function setTagsForWorkLog(workLogId: string, tags: string[]): Promise<void> {
   const db  = await getDb()
   const now = new Date().toISOString()
-  const rows = tags.map(name => ({ id: randomUUID(), name }))
 
-  await db.execute("DELETE FROM work_log_tags WHERE work_log_id = $1", [workLogId])
-  for (const { id, name } of rows) {
+  const existing = await db.select<WorkLogTag[]>(
+    "SELECT id, work_log_id, name, created_at FROM work_log_tags WHERE work_log_id = $1",
+    [workLogId]
+  )
+  const desiredNames = new Set(tags)
+  const keptNames = new Set<string>()
+  const removedIds: string[] = []
+
+  for (const row of existing) {
+    if (desiredNames.has(row.name) && !keptNames.has(row.name)) {
+      keptNames.add(row.name)
+    } else {
+      removedIds.push(row.id)
+    }
+  }
+
+  const addedRows: { id: string; name: string }[] = []
+  const seenAdded = new Set<string>()
+  for (const name of tags) {
+    if (!keptNames.has(name) && !seenAdded.has(name)) {
+      seenAdded.add(name)
+      addedRows.push({ id: randomUUID(), name })
+    }
+  }
+
+  if (removedIds.length === 0 && addedRows.length === 0) return
+
+  await recordLocalTombstones("work_log_tags", removedIds, now)
+  for (const id of removedIds) {
+    await db.execute("DELETE FROM work_log_tags WHERE id = $1", [id])
+  }
+  for (const { id, name } of addedRows) {
     await db.execute(
       "INSERT INTO work_log_tags (id,work_log_id,name,created_at) VALUES ($1,$2,$3,$4)",
       [id, workLogId, name, now]
     )
   }
 
-  if (getAppMode() === "cloud") {
-    await tursoExecute("DELETE FROM work_log_tags WHERE work_log_id = ?", [workLogId])
-    for (const { id, name } of rows) {
-      await tursoExecute(
-        "INSERT OR IGNORE INTO work_log_tags (id,work_log_id,name,created_at) VALUES (?,?,?,?)",
-        [id, workLogId, name, now]
-      )
-    }
-  }
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("work_log_tags", removedIds, now),
+    ...removedIds.map(id => ({ sql: "DELETE FROM work_log_tags WHERE id = ?", args: [id] })),
+    ...addedRows.map(({ id, name }) => ({
+      sql: "INSERT OR IGNORE INTO work_log_tags (id,work_log_id,name,created_at) VALUES (?,?,?,?)",
+      args: [id, workLogId, name, now],
+    })),
+  ])
+  backgroundSync()
 }

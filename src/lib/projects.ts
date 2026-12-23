@@ -1,6 +1,7 @@
 import { getDb } from "#lib/db"
 import { syncTodos } from "#lib/sync"
-import { tursoExecute } from "#lib/turso"
+import { safeTursoBatch, safeTursoExecute } from "#lib/turso"
+import { buildRemoteTombstoneStmts, recordLocalTombstones } from "#lib/tombstones"
 import { getAppMode } from "#lib/config"
 import { randomUUID } from "#lib/uuid"
 import type {
@@ -18,12 +19,7 @@ function backgroundSync() {
 // Mirrors a write to Turso without letting a flaky/unreachable remote block
 // the local write that already succeeded — backgroundSync() reconciles later.
 async function mirrorToCloud(sql: string, args: unknown[]): Promise<void> {
-  if (getAppMode() !== "cloud") return
-  try {
-    await tursoExecute(sql, args)
-  } catch (err) {
-    console.warn("Failed to mirror write to remote:", err)
-  }
+  await safeTursoExecute(sql, args)
 }
 
 // ── Raw DB row helpers ────────────────────────────────────────────────────────
@@ -64,9 +60,13 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
 }
 
 export async function updateProject(id: string, input: UpdateProjectInput): Promise<void> {
+  const fields = (Object.keys(input) as (keyof UpdateProjectInput)[]).filter(
+    f => input[f] !== undefined
+  )
+  if (fields.length === 0) return
+
   const db         = await getDb()
   const updated_at = new Date().toISOString()
-  const fields     = Object.keys(input) as (keyof UpdateProjectInput)[]
   const setClauses = fields.map((f, i) => `${f} = $${i + 1}`).join(", ")
   const values     = fields.map(f => input[f] ?? null)
 
@@ -81,8 +81,29 @@ export async function updateProject(id: string, input: UpdateProjectInput): Prom
 
 export async function deleteProject(id: string): Promise<void> {
   const db = await getDb()
+  const deletedAt = new Date().toISOString()
+  const [phaseRows, itemRows] = await Promise.all([
+    db.select<{ id: string }[]>("SELECT id FROM project_phases WHERE project_id = $1", [id]),
+    db.select<{ id: string }[]>("SELECT id FROM work_items WHERE project_id = $1", [id]),
+  ])
+  const phaseIds = phaseRows.map(p => p.id)
+  const itemIds = itemRows.map(w => w.id)
+
+  await recordLocalTombstones("projects", [id], deletedAt)
+  await recordLocalTombstones("project_phases", phaseIds, deletedAt)
+  await recordLocalTombstones("work_items", itemIds, deletedAt)
+  await db.execute("DELETE FROM work_items WHERE project_id = $1", [id])
+  await db.execute("DELETE FROM project_phases WHERE project_id = $1", [id])
   await db.execute("DELETE FROM projects WHERE id = $1", [id])
-  await mirrorToCloud("DELETE FROM projects WHERE id = ?", [id])
+
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("projects", [id], deletedAt),
+    ...buildRemoteTombstoneStmts("project_phases", phaseIds, deletedAt),
+    ...buildRemoteTombstoneStmts("work_items", itemIds, deletedAt),
+    { sql: "DELETE FROM work_items WHERE project_id = ?", args: [id] },
+    { sql: "DELETE FROM project_phases WHERE project_id = ?", args: [id] },
+    { sql: "DELETE FROM projects WHERE id = ?", args: [id] },
+  ])
   backgroundSync()
 }
 
@@ -100,36 +121,56 @@ export async function createPhase(projectId: string, input: CreatePhaseInput, po
   const db  = await getDb()
   const id  = randomUUID()
   const now = new Date().toISOString()
-  const phase: ProjectPhase = { id, project_id: projectId, ...input, position, created_at: now }
+  const phase: ProjectPhase = { id, project_id: projectId, ...input, position, created_at: now, updated_at: now }
 
   await db.execute(
-    "INSERT INTO project_phases (id,project_id,name,color,position,created_at) VALUES ($1,$2,$3,$4,$5,$6)",
-    [id, projectId, input.name, input.color, position, now]
+    "INSERT INTO project_phases (id,project_id,name,color,position,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    [id, projectId, input.name, input.color, position, now, now]
   )
   await mirrorToCloud(
-    "INSERT OR IGNORE INTO project_phases (id,project_id,name,color,position,created_at) VALUES (?,?,?,?,?,?)",
-    [id, projectId, input.name, input.color, position, now]
+    "INSERT OR IGNORE INTO project_phases (id,project_id,name,color,position,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+    [id, projectId, input.name, input.color, position, now, now]
   )
   backgroundSync()
   return phase
 }
 
 export async function updatePhase(id: string, input: UpdatePhaseInput): Promise<void> {
-  const db     = await getDb()
-  const fields = Object.keys(input) as (keyof UpdatePhaseInput)[]
+  const fields = (Object.keys(input) as (keyof UpdatePhaseInput)[]).filter(
+    f => input[f] !== undefined
+  )
+  if (fields.length === 0) return
+
+  const db         = await getDb()
+  const updated_at = new Date().toISOString()
   const setClauses = fields.map((f, i) => `${f} = $${i + 1}`).join(", ")
   const values     = fields.map(f => input[f] ?? null)
 
-  await db.execute(`UPDATE project_phases SET ${setClauses} WHERE id = $${fields.length + 1}`, [...values, id])
+  await db.execute(
+    `UPDATE project_phases SET ${setClauses}, updated_at = $${fields.length + 1} WHERE id = $${fields.length + 2}`,
+    [...values, updated_at, id]
+  )
   const setClouds = fields.map(f => `${f} = ?`).join(", ")
-  await mirrorToCloud(`UPDATE project_phases SET ${setClouds} WHERE id = ?`, [...values, id])
+  await mirrorToCloud(
+    `UPDATE project_phases SET ${setClouds}, updated_at = ? WHERE id = ?`,
+    [...values, updated_at, id]
+  )
   backgroundSync()
 }
 
 export async function deletePhase(id: string): Promise<void> {
   const db = await getDb()
+  const deletedAt = new Date().toISOString()
+
+  await recordLocalTombstones("project_phases", [id], deletedAt)
+  await db.execute("UPDATE work_items SET phase_id = NULL, updated_at = $1 WHERE phase_id = $2", [deletedAt, id])
   await db.execute("DELETE FROM project_phases WHERE id = $1", [id])
-  await mirrorToCloud("DELETE FROM project_phases WHERE id = ?", [id])
+
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("project_phases", [id], deletedAt),
+    { sql: "UPDATE work_items SET phase_id = NULL, updated_at = ? WHERE phase_id = ?", args: [deletedAt, id] },
+    { sql: "DELETE FROM project_phases WHERE id = ?", args: [id] },
+  ])
   backgroundSync()
 }
 
@@ -200,9 +241,13 @@ export async function createWorkItem(projectId: string, input: CreateWorkItemInp
 }
 
 export async function updateWorkItem(id: string, input: UpdateWorkItemInput): Promise<void> {
+  const fields = (Object.keys(input) as (keyof UpdateWorkItemInput)[]).filter(
+    f => input[f] !== undefined
+  )
+  if (fields.length === 0) return
+
   const db         = await getDb()
   const updated_at = new Date().toISOString()
-  const fields     = Object.keys(input) as (keyof UpdateWorkItemInput)[]
   const setClauses = fields.map((f, i) => `${f} = $${i + 1}`).join(", ")
   const values     = fields.map(f => input[f] ?? null)
 
@@ -217,8 +262,13 @@ export async function updateWorkItem(id: string, input: UpdateWorkItemInput): Pr
 
 export async function deleteWorkItem(id: string): Promise<void> {
   const db = await getDb()
+  const deletedAt = new Date().toISOString()
+  await recordLocalTombstones("work_items", [id], deletedAt)
   await db.execute("DELETE FROM work_items WHERE id = $1", [id])
-  await mirrorToCloud("DELETE FROM work_items WHERE id = ?", [id])
+  await safeTursoBatch([
+    ...buildRemoteTombstoneStmts("work_items", [id], deletedAt),
+    { sql: "DELETE FROM work_items WHERE id = ?", args: [id] },
+  ])
   backgroundSync()
 }
 
