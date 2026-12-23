@@ -53,7 +53,9 @@ export function WorkLogDialog({ open, onOpenChange, log }: WorkLogDialogProps) {
     setError("")
   }, [open, log])
 
-  async function handleSave() {
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    if (saving) return
     if (!title.trim()) { setError("Title is required"); return }
     if (startDate > endDate) { setError("End date must be on or after start date"); return }
 
@@ -100,7 +102,7 @@ export function WorkLogDialog({ open, onOpenChange, log }: WorkLogDialogProps) {
           <DialogTitle>{isEdit ? "Edit entry" : "Add entry"}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-4">
           {/* Title */}
           <div className="space-y-2">
             <Label>Title</Label>
@@ -119,7 +121,7 @@ export function WorkLogDialog({ open, onOpenChange, log }: WorkLogDialogProps) {
             </Label>
             <Textarea
               placeholder="Add more details…"
-              className="resize-none break-all"
+              className="resize-none break-words"
               rows={3}
               value={description}
               onChange={e => setDescription(e.target.value)}
@@ -130,11 +132,27 @@ export function WorkLogDialog({ open, onOpenChange, log }: WorkLogDialogProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Start date</Label>
-              <DatePicker value={startDate} onChange={v => setStartDate(v ?? today())} className="w-full" />
+              <DatePicker
+                value={startDate}
+                clearable={false}
+                onChange={v => {
+                  const next = v ?? today()
+                  setStartDate(next)
+                  if (next > endDate) {
+                    setEndDate(next)
+                  }
+                }}
+                className="w-full"
+              />
             </div>
             <div className="space-y-2">
               <Label>End date</Label>
-              <DatePicker value={endDate} onChange={v => setEndDate(v ?? today())} className="w-full" />
+              <DatePicker
+                value={endDate}
+                clearable={false}
+                onChange={v => setEndDate(v ?? today())}
+                className="w-full"
+              />
             </div>
           </div>
 
@@ -147,16 +165,16 @@ export function WorkLogDialog({ open, onOpenChange, log }: WorkLogDialogProps) {
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving…" : isEdit ? "Save changes" : "Add entry"}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : isEdit ? "Save changes" : "Add entry"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

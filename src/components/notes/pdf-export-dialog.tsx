@@ -13,6 +13,7 @@ import { DatePicker } from "#components/ui/date-picker"
 import { Label } from "#components/ui/label"
 import { Textarea } from "#components/ui/textarea"
 import { getPdfFooterTemplate, DEFAULT_PDF_FOOTER_TEMPLATE } from "#lib/export-settings"
+import { toLocalISODate } from "#lib/date-utils"
 
 interface PdfExportDialogProps {
   open:         boolean
@@ -28,11 +29,13 @@ export function PdfExportDialog({ open, onOpenChange, onConfirm }: PdfExportDial
   useEffect(() => {
     if (!open) return
     setUseCustomDate(false)
-    setCustomDate(undefined)
+    setCustomDate(toLocalISODate())
     getPdfFooterTemplate().then(setFooterTemplate).catch(() => setFooterTemplate(DEFAULT_PDF_FOOTER_TEMPLATE))
   }, [open])
 
-  function handleConfirm() {
+  function handleConfirm(e: React.FormEvent) {
+    e.preventDefault()
+    if (useCustomDate && !customDate) return
     onConfirm(footerTemplate, useCustomDate ? customDate : undefined)
     onOpenChange(false)
   }
@@ -44,13 +47,19 @@ export function PdfExportDialog({ open, onOpenChange, onConfirm }: PdfExportDial
           <DialogTitle>Export as PDF</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <form onSubmit={handleConfirm} className="space-y-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Checkbox
                 id="pdf-export-custom-date"
                 checked={useCustomDate}
-                onCheckedChange={checked => setUseCustomDate(checked === true)}
+                onCheckedChange={checked => {
+                  const next = checked === true
+                  setUseCustomDate(next)
+                  if (next && !customDate) {
+                    setCustomDate(toLocalISODate())
+                  }
+                }}
               />
               <Label htmlFor="pdf-export-custom-date" className="font-normal">
                 Use a custom date instead of today
@@ -89,14 +98,16 @@ export function PdfExportDialog({ open, onOpenChange, onConfirm }: PdfExportDial
               placeholders, or clear this field to remove the footer.
             </p>
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={handleConfirm}>Export</Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={useCustomDate && !customDate}>
+              Export
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

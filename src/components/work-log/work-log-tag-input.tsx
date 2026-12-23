@@ -7,5 +7,5 @@ interface WorkLogTagInputProps {
 }
 
 export function WorkLogTagInput({ tags, suggestions, onChange }: WorkLogTagInputProps) {
-  return <TagInput tags={tags} suggestions={suggestions} onChange={onChange} />
+  return <TagInput variant="default" tags={tags} suggestions={suggestions} onChange={onChange} />
 }

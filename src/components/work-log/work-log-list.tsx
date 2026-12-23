@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Search, Plus, X, ClipboardList } from "lucide-react"
 import { useDebounce } from "use-debounce"
 
@@ -8,16 +8,40 @@ import { Skeleton } from "#components/ui/skeleton"
 import { DatePicker } from "#components/ui/date-picker"
 import { toLocalISODate } from "#lib/date-utils"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 import { useWorkLogsStore } from "#store/work-logs"
 import { WeekGroup } from "./week-group"
 import { WorkLogDialog } from "./work-log-dialog"
 import type { WorkLogWithTags } from "#lib/types/work-log"
+
+type DatePreset = "this-week" | "last-week" | "this-month"
+
+function getPresetRange(preset: DatePreset): { from: string; to: string } {
+  const now   = new Date()
+  const today = toLocalISODate(now)
+  if (preset === "this-week") {
+    const day = now.getDay() === 0 ? 6 : now.getDay() - 1
+    const mon = new Date(now); mon.setDate(now.getDate() - day)
+    return { from: toLocalISODate(mon), to: today }
+  }
+  if (preset === "last-week") {
+    const day = now.getDay() === 0 ? 6 : now.getDay() - 1
+    const mon = new Date(now); mon.setDate(now.getDate() - day - 7)
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
+    return { from: toLocalISODate(mon), to: toLocalISODate(sun) }
+  }
+  return {
+    from: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`,
+    to:   today,
+  }
+}
 
 export function WorkLogList() {
   const groups  = useWorkLogsStore(s => s.groups)
   const loading = useWorkLogsStore(s => s.loading)
   const { loadWorkLogs, applyFilter } = useWorkLogsStore.getState()
 
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingLog, setEditingLog] = useState<WorkLogWithTags | undefined>(undefined)
   const [search,     setSearch]     = useState("")
@@ -28,6 +52,20 @@ export function WorkLogList() {
   const [debouncedSearch] = useDebounce(search, 300)
 
   const hasFilters = !!search || !!dateFrom || !!dateTo
+
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
+  }, [])
+
+  const openCreate = useCallback(() => {
+    setEditingLog(undefined)
+    setDialogOpen(true)
+  }, [])
+
+  useKeyboardShortcuts({
+    onSearch: focusSearch,
+    onNew: openCreate,
+  })
 
   useEffect(() => { loadWorkLogs() }, [loadWorkLogs])
 
@@ -44,11 +82,6 @@ export function WorkLogList() {
     })
   }, [debouncedSearch, dateFrom, dateTo, applyFilter])
 
-  function openCreate() {
-    setEditingLog(undefined)
-    setDialogOpen(true)
-  }
-
   function openEdit(log: WorkLogWithTags) {
     setEditingLog(log)
     setDialogOpen(true)
@@ -56,22 +89,21 @@ export function WorkLogList() {
 
   function clearFilters() { setSearch(""); setDateFrom(""); setDateTo("") }
 
-  function setPreset(preset: "this-week" | "last-week" | "this-month") {
-    const now   = new Date()
-    const today = toLocalISODate(now)
-    if (preset === "this-week") {
-      const day = now.getDay() === 0 ? 6 : now.getDay() - 1
-      const mon = new Date(now); mon.setDate(now.getDate() - day)
-      setDateFrom(toLocalISODate(mon)); setDateTo(today)
-    } else if (preset === "last-week") {
-      const day = now.getDay() === 0 ? 6 : now.getDay() - 1
-      const mon = new Date(now); mon.setDate(now.getDate() - day - 7)
-      const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
-      setDateFrom(toLocalISODate(mon)); setDateTo(toLocalISODate(sun))
-    } else {
-      setDateFrom(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`)
-      setDateTo(today)
+  function setPreset(preset: DatePreset) {
+    const { from, to } = getPresetRange(preset)
+    if (dateFrom === from && dateTo === to) {
+      setDateFrom("")
+      setDateTo("")
+      return
     }
+    setDateFrom(from)
+    setDateTo(to)
+  }
+
+  function isPresetActive(preset: DatePreset): boolean {
+    if (!dateFrom || !dateTo) return false
+    const { from, to } = getPresetRange(preset)
+    return dateFrom === from && dateTo === to
   }
 
   return (
@@ -81,11 +113,22 @@ export function WorkLogList() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
-            className="pl-8 h-9 text-sm"
+            ref={searchInputRef}
+            className={cn("pl-8 h-9 text-sm", search && "pr-8")}
             placeholder="Search entries…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
         <Button className="ml-auto" onClick={openCreate}>
           <Plus className="size-4" />
@@ -100,11 +143,21 @@ export function WorkLogList() {
         <DatePicker value={dateTo}   onChange={v => setDateTo(v ?? "")}   placeholder="To" />
 
         <div className="flex items-center gap-1 ml-1">
-          {(["this-week", "last-week", "this-month"] as const).map(preset => (
-            <Button key={preset} variant="ghost" size="xs" className="text-muted-foreground" onClick={() => setPreset(preset)}>
-              {preset === "this-week" ? "This week" : preset === "last-week" ? "Last week" : "This month"}
-            </Button>
-          ))}
+          {(["this-week", "last-week", "this-month"] as const).map(preset => {
+            const active = isPresetActive(preset)
+            return (
+              <Button
+                key={preset}
+                variant={active ? "secondary" : "ghost"}
+                size="xs"
+                aria-pressed={active}
+                className={cn(!active && "text-muted-foreground")}
+                onClick={() => setPreset(preset)}
+              >
+                {preset === "this-week" ? "This week" : preset === "last-week" ? "Last week" : "This month"}
+              </Button>
+            )
+          })}
         </div>
 
         {hasFilters && (

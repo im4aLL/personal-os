@@ -13,6 +13,7 @@ import {
 } from "#components/ui/alert-dialog"
 import { TagBadge } from "#components/ui/tag-input"
 import { Button, buttonVariants } from "#components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import { cn } from "#lib/utils"
 import { deleteWorkLog } from "#lib/work-logs"
 import { useWorkLogsStore } from "#store/work-logs"
@@ -52,7 +53,7 @@ export function WorkLogItem({ log, onEdit }: WorkLogItemProps) {
       "hover:bg-accent/50"
     )}>
       {/* Date range */}
-      <span className="shrink-0 mt-0.5 text-xs font-medium text-muted-foreground w-44 pt-px whitespace-nowrap text-right">
+      <span className="shrink-0 mt-0.5 text-xs font-medium text-muted-foreground w-44 pt-px leading-snug text-right">
         {log.start_date === log.end_date
           ? formatDate(log.start_date)
           : `${formatDate(log.start_date)} – ${formatDate(log.end_date)}`}
@@ -63,7 +64,7 @@ export function WorkLogItem({ log, onEdit }: WorkLogItemProps) {
         <p className="text-sm font-medium leading-snug">{log.title}</p>
 
         {log.description && (
-          <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 break-all">
+          <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 break-words">
             {log.description}
           </p>
         )}
@@ -79,19 +80,36 @@ export function WorkLogItem({ log, onEdit }: WorkLogItemProps) {
         )}
       </div>
 
-      {/* Actions — hover reveal */}
-      <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Button variant="ghost" size="icon-sm" onClick={() => onEdit(log)}>
-          <Pencil className="size-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground hover:text-destructive"
-          onClick={() => setDeleteConfirmOpen(true)}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
+      {/* Actions — hover & keyboard focus reveal */}
+      <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Edit entry"
+              className="focus-visible:opacity-100"
+              onClick={() => onEdit(log)}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Edit entry</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Delete entry"
+              className="text-muted-foreground hover:text-destructive focus-visible:opacity-100"
+              onClick={() => setDeleteConfirmOpen(true)}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Delete entry</TooltipContent>
+        </Tooltip>
       </div>
 
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>

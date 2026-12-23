@@ -116,14 +116,18 @@ export default function SetupPage() {
     "profile":    "Your profile",
   }
 
+  const isCloudProfile = prevStep === "cloud-form"
+
   const stepSub: Record<Step, string> = {
     "choose":     "Choose how you want to store your data.",
     "cloud-form": "Sync automatically across devices using Turso.",
-    "profile":    "Just your name and email — stored locally, never shared.",
+    "profile":    isCloudProfile
+      ? "Just your name and email — synced with your connected database."
+      : "Just your name and email — stored locally, never shared.",
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-md space-y-8">
 
         {/* Header */}
@@ -142,10 +146,11 @@ export default function SetupPage() {
           <>
             <div className="grid grid-cols-2 gap-4">
               <button
+                type="button"
                 onClick={handleLocalOnly}
                 className={cn(
-                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors",
-                  "hover:bg-muted hover:border-foreground/20"
+                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors cursor-pointer",
+                  "hover:bg-muted hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 )}
               >
                 <HardDrive className="size-8 text-muted-foreground" />
@@ -158,10 +163,11 @@ export default function SetupPage() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setStep("cloud-form")}
                 className={cn(
-                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors",
-                  "hover:bg-muted hover:border-foreground/20"
+                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors cursor-pointer",
+                  "hover:bg-muted hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 )}
               >
                 <Cloud className="size-8 text-muted-foreground" />
@@ -261,7 +267,7 @@ export default function SetupPage() {
                 >
                   Gravatar
                 </button>{" "}
-                avatar. It is stored only on this device.
+                avatar. {isCloudProfile ? "It is stored in your connected Turso database." : "It is stored only on this device."}
               </p>
               <div className="flex gap-2">
                 <Button

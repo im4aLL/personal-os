@@ -28,6 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "#components/ui/alert-dialog"
+import { buttonVariants } from "#components/ui/button"
 import { clearAll, getAppMode } from "#lib/config"
 import { getProfile, gravatarUrl, type UserProfile } from "#lib/profile"
 import { syncTodos, resetRemoteSchemaCache } from "#lib/sync"
@@ -51,10 +52,9 @@ export function NavUser() {
   const [avatarSrc, setAvatarSrc] = useState("")
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
   const [pendingImportPath, setPendingImportPath] = useState<string | null>(null)
+  const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false)
 
-  const [syncLabel,  setSyncLabel]  = useState("Sync")
-  const [syncing,    setSyncing]    = useState(false)
-  const [syncStatus, setSyncStatus] = useState<"idle" | "done" | "error">("idle")
+  const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
     getProfile().then(setProfile)
@@ -68,16 +68,16 @@ export function NavUser() {
 
   async function handleSync() {
     if (syncing) return
-    setSyncing(true); setSyncLabel("Syncing...")
+    setSyncing(true)
     try {
       await syncTodos()
-      setSyncStatus("done"); setSyncLabel("Synced")
-      setTimeout(() => { setSyncing(false); setSyncStatus("idle"); setSyncLabel("Sync") }, 3000)
+      toast.success("Synced with cloud")
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error("Sync error:", msg)
-      setSyncStatus("error"); setSyncLabel(msg)
-      setTimeout(() => { setSyncing(false); setSyncStatus("idle"); setSyncLabel("Sync") }, 5000)
+      toast.error(`Sync failed: ${msg}`)
+    } finally {
+      setSyncing(false)
     }
   }
 
@@ -125,6 +125,7 @@ export function NavUser() {
   }
 
   async function handleDisconnect() {
+    setConfirmDisconnectOpen(false)
     cancelPendingNotePushes()
     resetRemoteSchemaCache()
     clearAll()
@@ -157,14 +158,14 @@ export function NavUser() {
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">{name}</span>
-                  <span className="truncate text-xs">{email}</span>
+                  <span className="truncate text-xs text-muted-foreground">{email}</span>
                 </div>
                 <ChevronsUpDown className="ml-auto size-4" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
 
             <DropdownMenuContent
-              className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+              className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
               side={isMobile ? "bottom" : "right"}
               align="end"
               sideOffset={4}
@@ -178,7 +179,7 @@ export function NavUser() {
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-semibold">{name}</span>
-                    <span className="truncate text-xs">{email}</span>
+                    <span className="truncate text-xs text-muted-foreground">{email}</span>
                   </div>
                 </div>
               </DropdownMenuLabel>
@@ -194,15 +195,9 @@ export function NavUser() {
 
               {/* Cloud: Sync */}
               {isCloud && (
-                <DropdownMenuItem
-                  onSelect={handleSync}
-                  className={cn(
-                    syncStatus === "done"  && "text-green-500 focus:text-green-500",
-                    syncStatus === "error" && "text-destructive focus:text-destructive",
-                  )}
-                >
+                <DropdownMenuItem onSelect={handleSync} disabled={syncing}>
                   <RefreshCw className={cn("size-4", syncing && "animate-spin")} />
-                  {syncLabel}
+                  {syncing ? "Syncing..." : "Sync now"}
                 </DropdownMenuItem>
               )}
 
@@ -223,7 +218,7 @@ export function NavUser() {
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
-                onSelect={handleDisconnect}
+                onSelect={() => setConfirmDisconnectOpen(true)}
                 className="text-destructive focus:text-destructive"
               >
                 <Unplug />
@@ -254,8 +249,38 @@ export function NavUser() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmImport()}>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => void confirmImport()}
+            >
               Import
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={confirmDisconnectOpen}
+        onOpenChange={setConfirmDisconnectOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isCloud ? "Disconnect cloud database?" : "Reset & change storage mode?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isCloud
+                ? "This will clear your Turso connection settings and return to the setup screen. Your remote data will remain intact in Turso."
+                : "This will return to the setup screen so you can switch between local and cloud storage. Your local database file will not be deleted."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => void handleDisconnect()}
+            >
+              {isCloud ? "Disconnect" : "Reset & change mode"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

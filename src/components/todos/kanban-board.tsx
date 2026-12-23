@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   DndContext,
   DragEndEvent,
   DragOverEvent,
   DragOverlay,
   DragStartEvent,
+  KeyboardSensor,
   MouseSensor,
   TouchSensor,
   closestCorners,
   useSensor,
   useSensors,
 } from "@dnd-kit/core"
-import { arrayMove } from "@dnd-kit/sortable"
-import { Archive, Search } from "lucide-react"
+import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable"
+import { Archive, Search, X } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -29,6 +30,7 @@ import { Button, buttonVariants } from "#components/ui/button"
 import { Input } from "#components/ui/input"
 import { Skeleton } from "#components/ui/skeleton"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 import { createTodo, updateTodo, updateTodoPositions, moveTodoAndReorder, deleteTodo, deleteTodos, archiveTodos } from "#lib/todos"
 import type { Todo, TodoStatus } from "#lib/types/todo"
 import { createWorkLog } from "#lib/work-logs"
@@ -47,6 +49,7 @@ export function KanbanBoard() {
   const loading = useTodosStore(s => s.loading)
   const { loadTodos, addTodo, patchTodo, removeTodo, removeTodos, reorderTodos } = useTodosStore.getState()
 
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [search,        setSearch]        = useState("")
   const [activeId,      setActiveId]      = useState<string | null>(null)
   const [overStatus,    setOverStatus]    = useState<TodoStatus | null>(null)
@@ -54,12 +57,29 @@ export function KanbanBoard() {
   const [editingTodo,   setEditingTodo]   = useState<Todo | null>(null)
   const [defaultStatus, setDefaultStatus] = useState<TodoStatus>("todo")
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
-  const [archivedOpen, setArchivedOpen] = useState(false)
+  const [deletingTodo, setDeletingTodo]   = useState<Todo | null>(null)
+  const [archivedOpen, setArchivedOpen]   = useState(false)
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
+
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
+  }, [])
+
+  const openCreateTodo = useCallback(() => {
+    setEditingTodo(null)
+    setDefaultStatus("todo")
+    setDialogOpen(true)
+  }, [])
+
+  useKeyboardShortcuts({
+    onSearch: focusSearch,
+    onNew: openCreateTodo,
+  })
 
   useEffect(() => { loadTodos() }, [loadTodos])
 
@@ -195,7 +215,15 @@ export function KanbanBoard() {
     }
   }
 
-  async function handleDelete(id: string) {
+  function requestDelete(id: string) {
+    const todo = todos.find(t => t.id === id) ?? null
+    setDeletingTodo(todo)
+  }
+
+  async function handleConfirmDelete() {
+    if (!deletingTodo) return
+    const id = deletingTodo.id
+    setDeletingTodo(null)
     removeTodo(id)
     try {
       await deleteTodo(id)
@@ -229,8 +257,10 @@ export function KanbanBoard() {
     removeTodos(ids)
     try {
       await archiveTodos(ids)
+      toast.success(`Archived ${ids.length} completed ${ids.length === 1 ? "todo" : "todos"}`)
     } catch (err) {
       console.error("Failed to archive completed todos:", err)
+      toast.error("Failed to archive completed todos")
       loadTodos() // revert on failure
     }
   }
@@ -270,11 +300,22 @@ export function KanbanBoard() {
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
-            className="pl-8 h-8 text-sm"
+            ref={searchInputRef}
+            className={cn("pl-8 h-8 text-sm", search && "pr-8")}
             placeholder="Search todos..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
         <Button
           variant="outline"
@@ -304,10 +345,11 @@ export function KanbanBoard() {
               todos={byStatus[status]}
               isDropTarget={activeId !== null && overStatus === status}
               dragDisabled={isSearching}
+              isSearching={isSearching}
               hideCompletedActions={isSearching}
               onAdd={() => openCreate(status)}
               onEdit={openEdit}
-              onDelete={handleDelete}
+              onDelete={requestDelete}
               onAddWorkLog={handleAddWorkLog}
               onArchiveCompleted={handleArchiveCompleted}
               onClearCompleted={() => setClearConfirmOpen(true)}
@@ -335,6 +377,30 @@ export function KanbanBoard() {
         defaultStatus={defaultStatus}
         onSave={handleSave}
       />
+
+      {/* Delete single todo confirmation */}
+      <AlertDialog
+        open={deletingTodo !== null}
+        onOpenChange={(open) => { if (!open) setDeletingTodo(null) }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete todo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{deletingTodo?.title}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => void handleConfirmDelete()}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Clear completed confirmation */}
       <AlertDialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>

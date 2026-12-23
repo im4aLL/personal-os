@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import { Search, Plus, Link2 } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Search, Plus, Link2, X } from "lucide-react"
 import { useDebounce } from "use-debounce"
 import { useVirtualizer } from "@tanstack/react-virtual"
 
@@ -8,6 +8,7 @@ import { Input } from "#components/ui/input"
 import { Badge } from "#components/ui/badge"
 import { Skeleton } from "#components/ui/skeleton"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 import { useLinksStore } from "#store/links"
 import { LinkListItem } from "./link-list-item"
 import { AddLinkDialog } from "./add-link-dialog"
@@ -25,8 +26,22 @@ export function LinkList() {
   const [search,     setSearch]     = useState("")
   const [debouncedSearch] = useDebounce(search, 300)
 
-  const scrollRef   = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const scrollRef      = useRef<HTMLDivElement>(null)
+  const sentinelRef    = useRef<HTMLDivElement>(null)
+
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
+  }, [])
+
+  const openAddDialog = useCallback(() => {
+    setDialogOpen(true)
+  }, [])
+
+  useKeyboardShortcuts({
+    onSearch: focusSearch,
+    onNew: openAddDialog,
+  })
 
   const virtualizer = useVirtualizer({
     count:           links.length,
@@ -97,11 +112,22 @@ export function LinkList() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
-            className="pl-8 h-9 text-sm"
+            ref={searchInputRef}
+            className={cn("pl-8 h-9 text-sm", search && "pr-8")}
             placeholder="Search links…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
         <Button className="ml-auto" onClick={() => setDialogOpen(true)}>
           <Plus className="size-4" />
@@ -115,11 +141,17 @@ export function LinkList() {
           {allTags.map(tag => (
             <Badge
               key={tag}
+              asChild
               variant={activeTag === tag ? "default" : "outline"}
               className="cursor-pointer text-xs font-normal"
-              onClick={() => handleTagClick(tag)}
             >
-              {tag}
+              <button
+                type="button"
+                aria-pressed={activeTag === tag}
+                onClick={() => handleTagClick(tag)}
+              >
+                {tag}
+              </button>
             </Badge>
           ))}
         </div>

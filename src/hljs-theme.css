@@ -4,7 +4,14 @@
    light/dark mode; override it so the block background follows our theme too. */
 .prose :where(pre) {
   color: inherit;
-  background-color: transparent;
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.prose .contains-task-list {
+  list-style: none;
+  padding-left: 0;
 }
 
 .hljs {

@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState } from "react"
-import { Globe, Trash2, ExternalLink } from "lucide-react"
+import { Globe, Trash2, ExternalLink, Pencil } from "lucide-react"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "#components/ui/alert-dialog"
 import { TagBadge } from "#components/ui/tag-input"
-import { Button } from "#components/ui/button"
+import { Button, buttonVariants } from "#components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import { isHttpUrl, openSafeUrl, safeHostname } from "#lib/url"
 import { cn } from "#lib/utils"
 import { updateLink, deleteLink } from "#lib/links"
@@ -19,6 +30,8 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
 
   const [isEditing, setIsEditing] = useState(false)
   const [title,     setTitle]     = useState(link.title)
+  const [faviconError, setFaviconError] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const canOpenUrl = isHttpUrl(link.url)
 
@@ -28,9 +41,19 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
     }
   }, [link.title, isEditing])
 
-  function handleTitleClick() {
+  useEffect(() => {
+    setFaviconError(false)
+  }, [link.favicon_url])
+
+  function handleStartRename() {
     setIsEditing(true)
     setTimeout(() => inputRef.current?.select(), 0)
+  }
+
+  function handleOpenUrl() {
+    if (canOpenUrl) {
+      openSafeUrl(link.url).catch(console.error)
+    }
   }
 
   async function commitTitle() {
@@ -42,97 +65,147 @@ export function LinkListItem({ link, onTagClick }: LinkListItemProps) {
   }
 
   async function handleDelete() {
+    setDeleteConfirmOpen(false)
     removeLink(link.id)
     await deleteLink(link.id)
   }
 
   return (
-    <div className="group flex items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/50">
-      {/* Favicon */}
-      <div className="flex size-8 shrink-0 items-center justify-center rounded bg-muted overflow-hidden mt-0.5">
-        {link.favicon_url ? (
-          <img
-            src={link.favicon_url}
-            alt=""
-            className="size-4"
-            onError={e => { e.currentTarget.style.display = "none"; e.currentTarget.nextElementSibling?.removeAttribute("style") }}
-          />
-        ) : null}
-        <Globe className={cn("size-4 text-muted-foreground", link.favicon_url && "hidden")} />
-      </div>
-
-      {/* Main content */}
-      <div className="min-w-0 flex-1">
-        {/* Title — inline editable */}
-        {isEditing ? (
-          <input
-            ref={inputRef}
-            className="w-full text-sm font-medium bg-transparent outline-none border-b border-ring pb-0.5"
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            onBlur={commitTitle}
-            onKeyDown={e => {
-              if (e.key === "Enter") { e.currentTarget.blur() }
-              if (e.key === "Escape") { setTitle(link.title); setIsEditing(false) }
-            }}
-          />
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <p
-              className="text-sm font-medium leading-snug truncate cursor-pointer hover:underline"
-              onClick={handleTitleClick}
-            >
-              {link.title}
-            </p>
-            <ExternalLink className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
-        )}
-
-        {/* Domain */}
-        <p
-          className={cn(
-            "text-xs text-muted-foreground truncate w-fit",
-            canOpenUrl && "hover:underline cursor-pointer"
+    <>
+      <div className="group flex items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/50">
+        {/* Favicon */}
+        <div className="flex size-8 shrink-0 items-center justify-center rounded bg-muted overflow-hidden mt-0.5">
+          {link.favicon_url && !faviconError ? (
+            <img
+              src={link.favicon_url}
+              alt=""
+              className="size-4"
+              onError={() => setFaviconError(true)}
+            />
+          ) : (
+            <Globe className="size-4 text-muted-foreground" />
           )}
-          onClick={() => {
-            if (canOpenUrl) {
-              openSafeUrl(link.url).catch(console.error)
-            }
-          }}
-        >
-          {safeHostname(link.url)}
-        </p>
+        </div>
 
-        {/* Tags */}
-        {link.tags.length > 0 && (
-          <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-            {link.tags.map(tag => (
-              <TagBadge
-                key={tag}
-                className="cursor-pointer hover:bg-secondary/80"
-                onClick={() => onTagClick(tag)}
+        {/* Main content */}
+        <div className="min-w-0 flex-1">
+          {/* Title — opens URL; explicit Pencil button renames inline */}
+          {isEditing ? (
+            <input
+              ref={inputRef}
+              className="w-full text-sm font-medium bg-transparent outline-none border-b border-ring pb-0.5"
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={e => {
+                if (e.key === "Enter") { e.currentTarget.blur() }
+                if (e.key === "Escape") { setTitle(link.title); setIsEditing(false) }
+              }}
+            />
+          ) : (
+            <div className="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                disabled={!canOpenUrl}
+                onClick={handleOpenUrl}
+                className={cn(
+                  "text-left text-sm font-medium leading-snug truncate focus-visible:outline-none focus-visible:underline",
+                  canOpenUrl && "cursor-pointer hover:underline"
+                )}
               >
-                {tag}
-              </TagBadge>
-            ))}
-          </div>
-        )}
+                {link.title}
+              </button>
+              {canOpenUrl && (
+                <ExternalLink className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" />
+              )}
+            </div>
+          )}
+
+          {/* Domain */}
+          <p
+            className={cn(
+              "text-xs text-muted-foreground truncate w-fit",
+              canOpenUrl && "hover:underline cursor-pointer"
+            )}
+            onClick={handleOpenUrl}
+          >
+            {safeHostname(link.url)}
+          </p>
+
+          {/* Tags */}
+          {link.tags.length > 0 && (
+            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+              {link.tags.map(tag => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => onTagClick(tag)}
+                  className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <TagBadge className="cursor-pointer hover:bg-secondary/80">
+                    {tag}
+                  </TagBadge>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Date + actions */}
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {new Date(link.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Rename link"
+                className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
+                onClick={handleStartRename}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Rename link</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Delete link"
+                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
+                onClick={() => setDeleteConfirmOpen(true)}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Delete link</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
-      {/* Date + delete */}
-      <div className="flex shrink-0 items-center gap-1">
-        <span className="text-xs text-muted-foreground whitespace-nowrap">
-          {new Date(link.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={handleDelete}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
-      </div>
-    </div>
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete link?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{link.title}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => void handleDelete()}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

@@ -7,5 +7,5 @@ interface LinkTagInputProps {
 }
 
 export function LinkTagInput({ tags, suggestions, onChange }: LinkTagInputProps) {
-  return <TagInput tags={tags} suggestions={suggestions} onChange={onChange} />
+  return <TagInput variant="default" tags={tags} suggestions={suggestions} onChange={onChange} />
 }

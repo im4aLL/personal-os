@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { Link, useNavigate } from "react-router"
 import { Plus, NotebookPen, Link as LinkIcon, ClipboardList } from "lucide-react"
 
 import { Button } from "#components/ui/button"
 import { Badge } from "#components/ui/badge"
+import { Skeleton } from "#components/ui/skeleton"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 
 import { useTodosStore } from "#store/todos"
 import { useNotesStore } from "#store/notes"
@@ -16,8 +18,8 @@ import { toLocalISODate } from "#lib/date-utils"
 import { safeHostname } from "#lib/url"
 import { noteDisplayTitle } from "#lib/types/note"
 import { getProjectCompletion } from "#lib/project-progress"
-import type { TodoPriority } from "#lib/types/todo"
-import { createTodo } from "#lib/todos"
+import type { Todo, TodoPriority } from "#lib/types/todo"
+import { createTodo, updateTodo } from "#lib/todos"
 import { TodoDialog, type TodoFormValues } from "#components/todos/todo-dialog"
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -95,18 +97,43 @@ function EmptyState({ text }: { text: string }) {
   )
 }
 
+function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: rows }).map((_, i) => (
+        <Skeleton key={i} className="h-11 w-full rounded-lg" />
+      ))}
+    </div>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const todos    = useTodosStore(s => s.todos)
-  const notes    = useNotesStore(s => s.notes)
-  const links    = useLinksStore(s => s.links)
-  const logs     = useWorkLogsStore(s => s.logs)
-  const projects = useProjectsStore(s => s.projects)
-  const progress = useProjectsStore(s => s.progress)
+  const navigate = useNavigate()
 
-  const [quickAddOpen, setQuickAddOpen] = useState(false)
-  const [linksCount, setLinksCount] = useState<number | null>(null)
+  const todos           = useTodosStore(s => s.todos)
+  const todosLoading    = useTodosStore(s => s.loading)
+  const notes           = useNotesStore(s => s.notes)
+  const notesLoading    = useNotesStore(s => s.loading)
+  const links           = useLinksStore(s => s.links)
+  const linksLoading    = useLinksStore(s => s.loading)
+  const logs            = useWorkLogsStore(s => s.logs)
+  const logsLoading     = useWorkLogsStore(s => s.loading)
+  const projects        = useProjectsStore(s => s.projects)
+  const projectsLoading = useProjectsStore(s => s.loading)
+  const progress        = useProjectsStore(s => s.progress)
+
+  const [todoDialogOpen, setTodoDialogOpen] = useState(false)
+  const [editingTodo, setEditingTodo]       = useState<Todo | null>(null)
+  const [linksCount, setLinksCount]         = useState<number | null>(null)
+
+  const openAddTodo = useCallback(() => {
+    setEditingTodo(null)
+    setTodoDialogOpen(true)
+  }, [])
+
+  useKeyboardShortcuts({ onNew: openAddTodo })
 
   useEffect(() => {
     useTodosStore.getState().loadTodos()
@@ -137,8 +164,20 @@ export default function DashboardPage() {
     completed:  todos.filter(t => t.status === "completed").length,
   }), [todos])
 
-  async function handleQuickAdd(values: TodoFormValues) {
+  async function handleSaveTodo(values: TodoFormValues) {
     const priority = values.priority === "none" ? null : values.priority as TodoPriority
+    if (editingTodo) {
+      const patch = {
+        title:       values.title,
+        description: values.description?.trim() || null,
+        priority,
+        due_date:    values.due_date?.trim() || null,
+        status:      values.status ?? editingTodo.status,
+      }
+      await updateTodo(editingTodo.id, patch)
+      useTodosStore.getState().patchTodo(editingTodo.id, patch)
+      return
+    }
     const created = await createTodo({
       title:       values.title,
       description: values.description?.trim() || null,
@@ -147,6 +186,16 @@ export default function DashboardPage() {
       status:      values.status ?? "todo",
     })
     useTodosStore.getState().addTodo(created)
+  }
+
+  function handleOpenTodo(todo: Todo) {
+    setEditingTodo(todo)
+    setTodoDialogOpen(true)
+  }
+
+  function handleOpenProject(projectId: string) {
+    void useProjectsStore.getState().selectProject(projectId)
+    navigate("/projects")
   }
 
   const inProgress = useMemo(() => todos.filter(t => t.status === "in_progress"), [todos])
@@ -178,12 +227,13 @@ export default function DashboardPage() {
   }, [notes, links, logs])
 
   const activityIcon = { note: NotebookPen, link: LinkIcon, work: ClipboardList }
+  const activityLoading = notesLoading && linksLoading && logsLoading
 
   const stats = [
-    { label: "In Progress",    value: counts.inProgress, to: "/todo" },
-    { label: "Notes",          value: notes.length,      to: "/notes" },
-    { label: "Saved Links",    value: linksCount ?? links.length, to: "/links" },
-    { label: "Logged this week", value: thisWeekCount,   to: "/work-log" },
+    { label: "In Progress",      value: counts.inProgress,          to: "/todo",     loading: todosLoading },
+    { label: "Notes",            value: notes.length,               to: "/notes",    loading: notesLoading },
+    { label: "Saved Links",      value: linksCount ?? links.length, to: "/links",    loading: linksLoading && linksCount === null },
+    { label: "Logged this week", value: thisWeekCount,              to: "/work-log", loading: logsLoading },
   ]
 
   return (
@@ -194,21 +244,25 @@ export default function DashboardPage() {
           <h1 className="text-xl font-semibold tracking-tight">{greeting()}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {today}
-            {overdue.length > 0 && <span className="text-destructive"> · {overdue.length} overdue</span>}
-            {dueToday.length > 0 && <span> · {dueToday.length} due today</span>}
+            {!todosLoading && overdue.length > 0 && <span className="text-destructive"> · {overdue.length} overdue</span>}
+            {!todosLoading && dueToday.length > 0 && <span> · {dueToday.length} due today</span>}
           </p>
         </div>
-        <Button onClick={() => setQuickAddOpen(true)}>
+        <Button onClick={openAddTodo}>
           <Plus className="size-4" />
-          Quick add
+          Add todo
         </Button>
       </div>
 
       <TodoDialog
-        open={quickAddOpen}
-        onOpenChange={setQuickAddOpen}
+        open={todoDialogOpen}
+        onOpenChange={(open) => {
+          setTodoDialogOpen(open)
+          if (!open) setEditingTodo(null)
+        }}
+        todo={editingTodo}
         defaultStatus="todo"
-        onSave={handleQuickAdd}
+        onSave={handleSaveTodo}
       />
 
       {/* Stats */}
@@ -219,7 +273,11 @@ export default function DashboardPage() {
             to={stat.to}
             className="rounded-lg border p-4 transition-colors hover:bg-accent/50"
           >
-            <p className="text-2xl font-semibold tabular-nums leading-none">{stat.value}</p>
+            {stat.loading ? (
+              <Skeleton className="h-6 w-12" />
+            ) : (
+              <p className="text-2xl font-semibold tabular-nums leading-none">{stat.value}</p>
+            )}
             <p className="text-xs text-muted-foreground mt-1.5">{stat.label}</p>
           </Link>
         ))}
@@ -231,12 +289,19 @@ export default function DashboardPage() {
           <div>
             <SectionHead title="Today & Overdue" to="/todo" />
             <div className="mt-3 space-y-2">
-              {focus.length === 0 ? (
+              {todosLoading ? (
+                <ListSkeleton rows={3} />
+              ) : focus.length === 0 ? (
                 <EmptyState text="Nothing due — you're all caught up" />
               ) : focus.map(t => {
                 const od = t.due_date! < iso
                 return (
-                  <div key={t.id} className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/50">
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => handleOpenTodo(t)}
+                    className="flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     <span className={cn("size-2 rounded-full shrink-0", od ? "bg-destructive" : "bg-sky-500")} />
                     <span className="flex-1 text-sm truncate">{t.title}</span>
                     {t.priority && (
@@ -247,7 +312,7 @@ export default function DashboardPage() {
                     <span className={cn("text-xs whitespace-nowrap", od ? "text-destructive font-medium" : "text-muted-foreground")}>
                       {od ? "Overdue" : "Today"}
                     </span>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -256,12 +321,22 @@ export default function DashboardPage() {
           <div>
             <SectionHead title="Active Projects" to="/projects" />
             <div className="mt-3 space-y-2">
-              {projects.length === 0 ? (
+              {projectsLoading ? (
+                <ListSkeleton rows={2} />
+              ) : projects.length === 0 ? (
                 <EmptyState text="No projects yet" />
               ) : projects.map(project => {
                 const { pct, isDone, detail } = getProjectCompletion(project, progress[project.id])
                 return (
-                  <div key={project.id} className={cn("rounded-lg border p-3 transition-colors hover:bg-accent/50", isDone && "opacity-60")}>
+                  <button
+                    key={project.id}
+                    type="button"
+                    onClick={() => handleOpenProject(project.id)}
+                    className={cn(
+                      "w-full rounded-lg border p-3 text-left transition-colors hover:bg-accent/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      isDone && "opacity-60"
+                    )}
+                  >
                     <div className="flex items-baseline justify-between text-sm mb-2">
                       <span className="font-medium flex items-center gap-2">
                         {project.name}
@@ -274,7 +349,7 @@ export default function DashboardPage() {
                     <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                       <div className="h-full bg-accent-ink rounded-full transition-all" style={{ width: `${pct}%` }} />
                     </div>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -286,13 +361,20 @@ export default function DashboardPage() {
           <div>
             <SectionHead title="In Progress" to="/todo" />
             <div className="mt-3 space-y-2">
-              {inProgress.length === 0 ? (
+              {todosLoading ? (
+                <ListSkeleton rows={3} />
+              ) : inProgress.length === 0 ? (
                 <EmptyState text="Nothing in progress right now" />
               ) : inProgress.slice(0, 6).map(todo => (
-                <div key={todo.id} className="flex items-center gap-2.5 rounded-lg border p-3 transition-colors hover:bg-accent/50">
+                <button
+                  key={todo.id}
+                  type="button"
+                  onClick={() => handleOpenTodo(todo)}
+                  className="flex w-full items-center gap-2.5 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   <span className="size-2 rounded-full bg-accent-ink shrink-0" />
                   <span className="text-sm truncate">{todo.title}</span>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -300,7 +382,9 @@ export default function DashboardPage() {
           <div>
             <SectionHead title="Recent Activity" />
             <div className="mt-3 space-y-2">
-              {activity.length === 0 ? (
+              {activityLoading ? (
+                <ListSkeleton rows={4} />
+              ) : activity.length === 0 ? (
                 <EmptyState text="No activity yet" />
               ) : activity.map(item => {
                 const Icon = activityIcon[item.kind]

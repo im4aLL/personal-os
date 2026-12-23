@@ -194,7 +194,12 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   },
 
   patchPhase: (id, patch) =>
-    set(s => ({ phases: s.phases.map(p => p.id === id ? { ...p, ...patch } : p) })),
+    set(s => ({
+      phases: s.phases.map(p => p.id === id ? { ...p, ...patch } : p),
+      workItems: s.workItems.map(w =>
+        w.phase_id === id && w.phase ? { ...w, phase: { ...w.phase, ...patch } } : w
+      ),
+    })),
 
   removePhase: async (id) => {
     await deletePhase(id)

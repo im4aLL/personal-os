@@ -25,9 +25,16 @@ interface TagInputProps {
   suggestions?: string[]
   onChange: (tags: string[]) => void
   placeholder?: string
+  variant?: "default" | "ghost"
 }
 
-export function TagInput({ tags, suggestions = [], onChange, placeholder }: TagInputProps) {
+export function TagInput({
+  tags,
+  suggestions = [],
+  onChange,
+  placeholder,
+  variant = "ghost",
+}: TagInputProps) {
   const [inputValue, setInputValue] = useState("")
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -114,7 +121,12 @@ export function TagInput({ tags, suggestions = [], onChange, placeholder }: TagI
   return (
     <div className="relative">
       <div
-        className="flex items-center gap-1.5 flex-wrap min-h-[28px] cursor-text"
+        className={cn(
+          "flex items-center gap-1.5 flex-wrap cursor-text",
+          variant === "default"
+            ? "min-h-9 rounded-md border border-input bg-transparent dark:bg-input/30 px-2.5 py-1.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+            : "min-h-[28px]"
+        )}
         onClick={() => inputRef.current?.focus()}
       >
           {tags.map(tag => (
@@ -122,6 +134,7 @@ export function TagInput({ tags, suggestions = [], onChange, placeholder }: TagI
               {tag}
               <button
                 type="button"
+                aria-label={`Remove tag ${tag}`}
                 className="rounded-sm opacity-60 hover:opacity-100 transition-opacity"
                 onClick={e => { e.stopPropagation(); removeTag(tag) }}
               >
@@ -136,7 +149,7 @@ export function TagInput({ tags, suggestions = [], onChange, placeholder }: TagI
             onKeyDown={handleKeyDown}
             onFocus={() => { if (filtered.length > 0) setOpen(true) }}
             onBlur={() => { if (inputValue.trim()) addTag(inputValue); else setOpen(false) }}
-            className="h-5 w-28 border-none shadow-none bg-transparent px-1 text-xs focus-visible:ring-0 placeholder:text-muted-foreground/50"
+            className="h-5 w-28 border-none shadow-none bg-transparent dark:bg-transparent px-1 text-xs focus-visible:ring-0 placeholder:text-muted-foreground/50"
             placeholder={placeholder ?? (tags.length === 0 ? "Add tag…" : "")}
           />
         </div>

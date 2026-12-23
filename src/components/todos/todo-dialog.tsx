@@ -44,7 +44,7 @@ export type TodoFormValues = z.infer<typeof formSchema>
 interface TodoDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  todo?: Todo
+  todo?: Todo | null
   defaultStatus?: TodoStatus
   onSave: (values: TodoFormValues) => Promise<void>
 }
@@ -149,7 +149,7 @@ export function TodoDialog({ open, onOpenChange, todo, defaultStatus = "todo", o
                     <FormLabel>Priority <span className="text-muted-foreground font-normal">(optional)</span></FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select priority" />
                         </SelectTrigger>
                       </FormControl>
@@ -196,7 +196,7 @@ export function TodoDialog({ open, onOpenChange, todo, defaultStatus = "todo", o
                     <FormLabel>Status</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>

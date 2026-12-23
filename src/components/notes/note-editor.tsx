@@ -5,9 +5,10 @@ import { toast } from "sonner"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeHighlight from "rehype-highlight"
-import { Button } from "#components/ui/button"
+import { Button, buttonVariants } from "#components/ui/button"
 import { Separator } from "#components/ui/separator"
 import { Textarea } from "#components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#components/ui/tooltip"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +42,7 @@ import { useNotesStore } from "#store/notes"
 import { useTodosStore } from "#store/todos"
 import type { NoteWithTags } from "#lib/types/note"
 import { cn } from "#lib/utils"
+import { useKeyboardShortcuts } from "#hooks/use-keyboard-shortcuts"
 
 const TODO_TITLE_MAX_LENGTH = 100
 
@@ -210,6 +212,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
           if (options.showStatus && isMountedRef.current && noteIdRef.current === targetId) {
             clearSaveStatusTimer()
             setSaveStatus("idle")
+            toast.error("Failed to save note")
           }
         })
 
@@ -248,10 +251,11 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     clearSaveStatusTimer()
     setLoaded(false)
     setSaveStatus("idle")
-    // Clear stale refs and UI immediately so rapid switches never leak previous note data.
-    savedRef.current  = { title: "", content: "", tags: [] }
-    latestRef.current = { title: "", content: "", tags: [] }
-    setTitle("")
+    // Pre-populate title from store cache so switching notes never flashes "Untitled".
+    const cachedTitle = useNotesStore.getState().notes.find(n => n.id === noteId)?.title ?? ""
+    savedRef.current  = { title: cachedTitle, content: "", tags: [] }
+    latestRef.current = { title: cachedTitle, content: "", tags: [] }
+    setTitle(cachedTitle)
     setContent("")
     setTags([])
 
@@ -390,6 +394,10 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     })
   }
 
+  useKeyboardShortcuts({
+    onToggleEdit: () => handleModeChange(mode === "edit" ? "preview" : "edit"),
+  })
+
   // Dismiss the floating "Add as todo" button on any click outside of it.
   useEffect(() => {
     if (!selectionButton) return
@@ -410,7 +418,9 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
     if (!selection.anchorNode || !previewRef.current.contains(selection.anchorNode)) return
 
     const rect = selection.getRangeAt(0).getBoundingClientRect()
-    setSelectionButton({ top: rect.top - 40, left: rect.left + rect.width / 2, text })
+    const top  = Math.max(8, Math.min(window.innerHeight - 44, rect.top - 40))
+    const left = Math.max(72, Math.min(window.innerWidth - 72, rect.left + rect.width / 2))
+    setSelectionButton({ top, left, text })
   }
 
   async function handleAddSelectionAsTodo(text: string) {
@@ -536,52 +546,85 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => changeFontSize(-1)}
-              disabled={fontSize <= FONT_SIZE_MIN}
-            >
-              <Minus className="size-3" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Decrease font size"
+                  onClick={() => changeFontSize(-1)}
+                  disabled={fontSize <= FONT_SIZE_MIN}
+                >
+                  <Minus className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Decrease font size</TooltipContent>
+            </Tooltip>
             <span className="w-6 text-center text-xs text-muted-foreground tabular-nums">{fontSize}</span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => changeFontSize(1)}
-              disabled={fontSize >= FONT_SIZE_MAX}
-            >
-              <Plus className="size-3" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Increase font size"
+                  onClick={() => changeFontSize(1)}
+                  disabled={fontSize >= FONT_SIZE_MAX}
+                >
+                  <Plus className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Increase font size</TooltipContent>
+            </Tooltip>
           </div>
+
+          <div className="flex w-16 items-center justify-end" aria-live="polite">
+            {saveStatus === "saving" && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Loader2 className="size-3 animate-spin" />
+                Saving…
+              </span>
+            )}
+            {saveStatus === "saved" && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Check className="size-3" />
+                Saved
+              </span>
+            )}
+          </div>
+
           <Separator orientation="vertical" className="h-4" />
-          {saveStatus === "saving" && (
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Loader2 className="size-3 animate-spin" />
-              Saving…
-            </span>
-          )}
-          {saveStatus === "saved" && (
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Check className="size-3" />
-              Saved
-            </span>
-          )}
-          <Separator orientation="vertical" className="h-4" />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={cn("text-muted-foreground", pinned && "text-foreground")}
-            onClick={handleTogglePin}
-          >
-            {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
-                <Download className="size-4" />
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={pinned ? "Unpin note" : "Pin note"}
+                className={cn("text-muted-foreground", pinned && "text-foreground")}
+                onClick={handleTogglePin}
+              >
+                {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
               </Button>
-            </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>{pinned ? "Unpin note" : "Pin note"}</TooltipContent>
+          </Tooltip>
+
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Export note"
+                    className="text-muted-foreground"
+                  >
+                    <Download className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Export note</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={handleExportTxt}>
                 <FileText />
@@ -597,14 +640,21 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground hover:text-destructive"
-            onClick={() => setDeleteDialogOpen(true)}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Delete note"
+                className="text-muted-foreground hover:text-destructive"
+                onClick={() => setDeleteDialogOpen(true)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Delete note</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
@@ -613,7 +663,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
         <input
           ref={titleInputRef}
           className="w-full bg-transparent text-xl font-semibold outline-none placeholder:text-muted-foreground/40"
-          placeholder="Untitled"
+          placeholder={loaded ? "Untitled" : ""}
           value={title}
           onChange={e => handleTitleChange(e.target.value)}
           onBlur={() => {
@@ -658,7 +708,19 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
           >
 
             {content.trim() ? (
-              <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{content}</ReactMarkdown>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeHighlight]}
+                components={{
+                  table: ({ children, ...props }) => (
+                    <div className="overflow-x-auto">
+                      <table {...props}>{children}</table>
+                    </div>
+                  ),
+                }}
+              >
+                {content}
+              </ReactMarkdown>
             ) : (
               <p className="text-muted-foreground italic text-sm">Nothing to preview yet.</p>
             )}
@@ -690,7 +752,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className={buttonVariants({ variant: "destructive" })}
               onClick={handleDelete}
             >
               Delete
