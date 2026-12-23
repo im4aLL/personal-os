@@ -29,7 +29,7 @@ import { Button, buttonVariants } from "#components/ui/button"
 import { Input } from "#components/ui/input"
 import { Skeleton } from "#components/ui/skeleton"
 import { cn } from "#lib/utils"
-import { createTodo, updateTodo, updateTodoPositions, deleteTodo, deleteTodos, archiveTodos } from "#lib/todos"
+import { createTodo, updateTodo, updateTodoPositions, moveTodoAndReorder, deleteTodo, deleteTodos, archiveTodos } from "#lib/todos"
 import type { Todo, TodoStatus } from "#lib/types/todo"
 import { createWorkLog } from "#lib/work-logs"
 import { useTodosStore } from "#store/todos"
@@ -63,6 +63,8 @@ export function KanbanBoard() {
   useEffect(() => { loadTodos() }, [loadTodos])
 
   // Client-side search filter
+  const isSearching = search.trim().length > 0
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return todos
@@ -71,6 +73,11 @@ export function KanbanBoard() {
       t.description?.toLowerCase().includes(q)
     )
   }, [todos, search])
+
+  const allCompleted = useMemo(
+    () => todos.filter(t => t.status === "completed"),
+    [todos]
+  )
 
   // Group by status
   const byStatus = useMemo(
@@ -101,7 +108,7 @@ export function KanbanBoard() {
   async function handleDragEnd({ active, over }: DragEndEvent) {
     setActiveId(null)
     setOverStatus(null)
-    if (!over) return
+    if (!over || isSearching) return
 
     const id         = active.id as string
     const overId     = over.id as string
@@ -132,11 +139,13 @@ export function KanbanBoard() {
     }
     reorderTodos(newTargetIds)
 
+    const positionUpdates = newTargetIds.map((tid, i) => ({ id: tid, position: i }))
     try {
       if (sourceStatus !== targetStatus) {
-        await updateTodo(id, { status: targetStatus })
+        await moveTodoAndReorder(id, targetStatus, positionUpdates)
+      } else {
+        await updateTodoPositions(positionUpdates)
       }
-      await updateTodoPositions(newTargetIds.map((tid, i) => ({ id: tid, position: i })))
     } catch (err) {
       console.error("Failed to update todo:", err)
       loadTodos() // revert on failure
@@ -167,8 +176,12 @@ export function KanbanBoard() {
         due_date,
         status:      values.status,
       }
-      await updateTodo(editingTodo.id, patch)
-      patchTodo(editingTodo.id, patch)
+      const { updated_at, position } = await updateTodo(editingTodo.id, patch)
+      patchTodo(editingTodo.id, {
+        ...patch,
+        updated_at,
+        ...(position !== undefined ? { position } : {}),
+      })
     } else {
       const created = await createTodo({
         title:       values.title,
@@ -176,7 +189,6 @@ export function KanbanBoard() {
         priority,
         due_date,
         status:      values.status ?? defaultStatus,
-        position:    byStatus[defaultStatus].length,
       })
       addTodo(created)
     }
@@ -211,7 +223,7 @@ export function KanbanBoard() {
   }
 
   async function handleArchiveCompleted() {
-    const ids = byStatus.completed.map(t => t.id)
+    const ids = allCompleted.map(t => t.id)
     if (!ids.length) return
     removeTodos(ids)
     try {
@@ -223,7 +235,7 @@ export function KanbanBoard() {
   }
 
   async function handleClearCompleted() {
-    const ids = byStatus.completed.map(t => t.id)
+    const ids = allCompleted.map(t => t.id)
     setClearConfirmOpen(false)
     if (!ids.length) return
     removeTodos(ids)
@@ -290,6 +302,8 @@ export function KanbanBoard() {
               status={status}
               todos={byStatus[status]}
               isDropTarget={activeId !== null && overStatus === status}
+              dragDisabled={isSearching}
+              hideCompletedActions={isSearching}
               onAdd={() => openCreate(status)}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -327,8 +341,8 @@ export function KanbanBoard() {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear completed todos?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete {byStatus.completed.length} completed{" "}
-              {byStatus.completed.length === 1 ? "todo" : "todos"}. This action cannot be undone.
+              This will permanently delete {allCompleted.length} completed{" "}
+              {allCompleted.length === 1 ? "todo" : "todos"}. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -27,3 +27,6 @@ dist-ssr
 # Local Arch package build artifacts
 pkgbuild/
 
+# Local planning tickets
+tickets/
+

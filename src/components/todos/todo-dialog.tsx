@@ -87,6 +87,10 @@ export function TodoDialog({ open, onOpenChange, todo, defaultStatus = "todo", o
   }, [open, todo, defaultStatus, form])
 
   async function handleSubmit(values: TodoFormValues) {
+    if (isEditing && !form.formState.isDirty) {
+      onOpenChange(false)
+      return
+    }
     await onSave(values)
     onOpenChange(false)
   }

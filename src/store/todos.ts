@@ -17,6 +17,14 @@ interface TodosStore {
   reorderTodos: (orderedIds: string[]) => void
 }
 
+export function compareTodos(a: Todo, b: Todo): number {
+  return (
+    (a.position - b.position) ||
+    b.updated_at.localeCompare(a.updated_at) ||
+    b.created_at.localeCompare(a.created_at)
+  )
+}
+
 export const useTodosStore = create<TodosStore>((set) => ({
   todos:   [],
   loading: true,
@@ -43,10 +51,10 @@ export const useTodosStore = create<TodosStore>((set) => ({
     }
   },
 
-  setTodos:   (todos)          => set({ todos }),
-  addTodo:    (todo)           => set(s => ({ todos: [...s.todos, todo] })),
-  addTodos:   (todos)          => set(s => ({ todos: [...s.todos, ...todos] })),
-  patchTodo:  (id, patch)      => set(s => ({ todos: s.todos.map(t => t.id === id ? { ...t, ...patch } : t) })),
+  setTodos:   (todos)          => set({ todos: [...todos].sort(compareTodos) }),
+  addTodo:    (todo)           => set(s => ({ todos: [...s.todos, todo].sort(compareTodos) })),
+  addTodos:   (todos)          => set(s => ({ todos: [...s.todos, ...todos].sort(compareTodos) })),
+  patchTodo:  (id, patch)      => set(s => ({ todos: s.todos.map(t => t.id === id ? { ...t, ...patch } : t).sort(compareTodos) })),
   removeTodo: (id)             => set(s => ({ todos: s.todos.filter(t => t.id !== id) })),
   removeTodos: (ids)           => set(s => { const idSet = new Set(ids); return { todos: s.todos.filter(t => !idSet.has(t.id)) } }),
 

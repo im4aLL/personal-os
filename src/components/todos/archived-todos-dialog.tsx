@@ -35,9 +35,14 @@ export function ArchivedTodosDialog({ open, onOpenChange }: ArchivedTodosDialogP
 
   async function handleRestore(todo: Todo) {
     setArchived(prev => prev.filter(t => t.id !== todo.id))
-    addTodos([{ ...todo, archived: false }])
     try {
-      await restoreTodos([todo.id])
+      const restored = await restoreTodos([todo.id])
+      const meta = restored.get(todo.id)
+      addTodos([{
+        ...todo,
+        archived: false,
+        ...(meta ? { position: meta.position, updated_at: meta.updated_at } : {}),
+      }])
     } catch (err) {
       console.error("Failed to restore todo:", err)
       setArchived(prev => [todo, ...prev])
@@ -57,9 +62,16 @@ export function ArchivedTodosDialog({ open, onOpenChange }: ArchivedTodosDialogP
   async function handleRestoreAll() {
     const toRestore = archived
     setArchived([])
-    addTodos(toRestore.map(t => ({ ...t, archived: false })))
     try {
-      await restoreTodos(toRestore.map(t => t.id))
+      const restored = await restoreTodos(toRestore.map(t => t.id))
+      addTodos(toRestore.map(t => {
+        const meta = restored.get(t.id)
+        return {
+          ...t,
+          archived: false,
+          ...(meta ? { position: meta.position, updated_at: meta.updated_at } : {}),
+        }
+      }))
     } catch (err) {
       console.error("Failed to restore all archived todos:", err)
       setArchived(toRestore)

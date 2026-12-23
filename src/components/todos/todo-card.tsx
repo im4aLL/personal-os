@@ -39,12 +39,13 @@ interface TodoCardProps {
   onDelete: (id: string) => void
   onAddWorkLog?: (todo: Todo) => void
   isOverlay?: boolean
+  dragDisabled?: boolean
 }
 
-export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay }: TodoCardProps) {
+export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay, dragDisabled }: TodoCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: todo.id,
-    disabled: isOverlay,
+    disabled: isOverlay || dragDisabled,
   })
 
   const style = {
@@ -67,7 +68,11 @@ export function TodoCard({ todo, onEdit, onDelete, onAddWorkLog, isOverlay }: To
         {/* Title row */}
         <div className="flex items-center gap-1.5">
           <button
-            className="shrink-0 cursor-grab touch-none text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+            className={cn(
+              "shrink-0 touch-none text-muted-foreground opacity-0 transition-opacity",
+              dragDisabled ? "cursor-default pointer-events-none" : "cursor-grab group-hover:opacity-100"
+            )}
+            disabled={dragDisabled}
             {...listeners}
             {...attributes}
           >

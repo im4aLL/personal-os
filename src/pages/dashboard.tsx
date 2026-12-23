@@ -128,7 +128,6 @@ export default function DashboardPage() {
       priority,
       due_date:    values.due_date?.trim() || null,
       status:      values.status ?? "todo",
-      position:    counts.todo,
     })
     useTodosStore.getState().addTodo(created)
   }

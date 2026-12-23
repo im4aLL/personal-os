@@ -23,6 +23,8 @@ interface KanbanColumnProps {
   status: TodoStatus
   todos: Todo[]
   isDropTarget?: boolean
+  dragDisabled?: boolean
+  hideCompletedActions?: boolean
   onAdd: () => void
   onEdit: (todo: Todo) => void
   onDelete: (id: string) => void
@@ -31,11 +33,11 @@ interface KanbanColumnProps {
   onClearCompleted?: () => void
 }
 
-export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDelete, onAddWorkLog, onArchiveCompleted, onClearCompleted }: KanbanColumnProps) {
+export function KanbanColumn({ status, todos, isDropTarget, dragDisabled, hideCompletedActions, onAdd, onEdit, onDelete, onAddWorkLog, onArchiveCompleted, onClearCompleted }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   const highlighted = isOver || isDropTarget
   const { label, dot } = columnConfig[status]
-  const showCompletedActions = status === "completed" && todos.length > 0
+  const showCompletedActions = status === "completed" && todos.length > 0 && !hideCompletedActions
 
   return (
     <div className="flex flex-col flex-1 min-w-0 min-h-0">
@@ -97,6 +99,7 @@ export function KanbanColumn({ status, todos, isDropTarget, onAdd, onEdit, onDel
                 <TodoCard
                   key={todo.id}
                   todo={todo}
+                  dragDisabled={dragDisabled}
                   onEdit={onEdit}
                   onDelete={onDelete}
                   onAddWorkLog={onAddWorkLog}
